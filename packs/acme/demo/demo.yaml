@@ -1,0 +1,25 @@
+# Acme Freight demo org: how a multi-tenant deployment hosts packs/acme as an
+# org of its own beside the deployment's (DEMO_ORG_PACKS=acme), created and kept
+# up to date at server start by src/lib/orgs/demo-orgs.ts, so staff can demo
+# query.new on sample data instead of their own.
+#
+# Next to this file: org.yaml (the org's org.yaml, in place of the pack's) and
+# roles.yaml (its first owner). semantic.yaml and knowledge.md are the pack's.
+
+# The org's URL. Pinned here rather than derived from org.displayName, so a
+# renamed pack can't create a second org. New orgs can't take it while declared.
+slug: acme-freight
+
+# Org secret name: the deployment env var copied into it at start (set when
+# missing, replaced when the env value changes; never logged). A tenant org
+# reads no env itself (src/lib/orgs/platform.ts), so org.yaml names these as
+# secret: refs. Names carry ACME_DEMO_ because secret names are still unique
+# across all orgs until DAT-1541 step 2.
+secrets:
+  # ACME_QUERY_SVC's ACME_QUERY_PAT programmatic access token, restricted to role
+  # ACME_QUERY_RO (packs/acme/warehouse/README.md, step 3). Never a token of
+  # another org's service user.
+  ACME_DEMO_SNOWFLAKE_TOKEN: SNOWFLAKE_ACME_TOKEN
+  # A Bedrock API key for this org alone, never AWS_BEARER_TOKEN_BEDROCK: the
+  # org's admins can point llm.baseUrl elsewhere, and the key goes with it.
+  ACME_DEMO_BEDROCK_API_KEY: ACME_DEMO_BEDROCK_API_KEY

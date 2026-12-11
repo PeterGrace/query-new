@@ -1,0 +1,12 @@
+**Snowflake dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= DATEADD('day', -30, CURRENT_DATE) AND d < CURRENT_DATE`; this month `d >= DATE_TRUNC('month', CURRENT_DATE) AND d < CURRENT_DATE`; last month `d >= DATEADD('month', -1, DATE_TRUNC('month', CURRENT_DATE)) AND d < DATE_TRUNC('month', CURRENT_DATE)`
+- Truncation: `DATE_TRUNC('month', d)`; `LAST_DAY(d)` for the month's end
+- Casts: `d::DATE`, `TO_DATE(s)`; `TRY_TO_NUMBER(s)` and `TRY_CAST` return NULL instead of failing
+- String matching: `ILIKE '%x%'` (case-insensitive), `CONTAINS(s, 'x')`, `REGEXP_LIKE(s, 're')`
+- Names: unquoted names fold to UPPER case; `"name"` keeps its case and must then always be quoted
+- Row limits: `LIMIT n` (or `SELECT TOP n`)
+- Latest row per key: `QUALIFY ROW_NUMBER() OVER (PARTITION BY k ORDER BY d DESC) = 1`
+- JSON: `payload:field::STRING`, `payload:a.b`, `payload['a b']`; `PARSE_JSON(s)` for a string
+- Arrays: `LATERAL FLATTEN(input => arr) f` then `f.value`; `ARRAY_SIZE(arr)`, `ARRAY_CONTAINS(x::VARIANT, arr)`
+- Dashboard range: `d BETWEEN TO_DATE(:range_start) AND TO_DATE(:range_end)`
+- Watch out: a semantic view is queried through `SELECT * FROM SEMANTIC_VIEW(...)`; a plain SELECT on it fails; `DATEADD` takes the unit first: `DATEADD(day, -7, d)`

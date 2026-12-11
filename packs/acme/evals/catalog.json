@@ -1,0 +1,2057 @@
+{
+  "pack": "acme",
+  "generatedBy": "npm run eval:catalog",
+  "cases": [
+    {
+      "id": "acme-account-plan-and-mrr",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What Acme Connect plan is Harborview Health Group on, and what is its MRR?",
+      "expectedFacts": [
+        "Enterprise"
+      ],
+      "expectKpis": [
+        {
+          "name": "mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)MRR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 6000
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the account's current plan and its current MRR. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "a69e41354cc34906"
+    },
+    {
+      "id": "acme-account-plan-and-mrr@dashboard",
+      "mirrorOf": "acme-account-plan-and-mrr",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What Acme Connect plan is Harborview Health Group on, and what is its MRR?",
+      "expectedFacts": [
+        "Enterprise"
+      ],
+      "expectKpis": [
+        {
+          "name": "mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)MRR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 6000
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the account's current plan and its current MRR. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "b25a0ea5f0560938"
+    },
+    {
+      "id": "acme-active-customers",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many active customer accounts do we have?",
+      "expectKpis": [
+        {
+          "name": "active customers",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(SUBSCRIB|TEST|INACTIVE|CHURN|NEW|TOTAL_(CUSTOMER|ACCOUNT)|(^|_)ALL_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(CUSTOMER|ACCOUNT)|^(ACTIVE_)?COUNT$)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 316
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of active accounts as of 2026-09-30 and says internal test accounts are excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "ec203b549883456b"
+    },
+    {
+      "id": "acme-active-customers@dashboard",
+      "mirrorOf": "acme-active-customers",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many active customer accounts do we have?",
+      "expectKpis": [
+        {
+          "name": "active customers",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(SUBSCRIB|TEST|INACTIVE|CHURN|NEW|TOTAL_(CUSTOMER|ACCOUNT)|(^|_)ALL_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(CUSTOMER|ACCOUNT)|^(ACTIVE_)?COUNT$)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 316
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of active accounts as of 2026-09-30 and says internal test accounts are excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "f896a4f1b9d6cd39"
+    },
+    {
+      "id": "acme-active-subscribers",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many Acme Connect subscribers do we have right now?",
+      "expectKpis": [
+        {
+          "name": "active subscribers",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|CHURN|REACTIVAT|CANCEL|ENDED|INACTIVE|EXPIR|PAUS|LAPS|TRIAL|TOTAL_(?!ACTIVE)|REVENUE|MRR|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(SUBSCRIBER|PAYING|CONNECT_(ACCOUNTS|CUSTOMERS)|(^|_)SUBSCRIPTIONS(_COUNT)?$|SUBSCRIPTION_COUNT$))/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 161
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of active Acme Connect subscribers as of 2026-09-30. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "5342f402563ac9b1"
+    },
+    {
+      "id": "acme-active-subscribers@dashboard",
+      "mirrorOf": "acme-active-subscribers",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many Acme Connect subscribers do we have right now?",
+      "expectKpis": [
+        {
+          "name": "active subscribers",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|CHURN|REACTIVAT|CANCEL|ENDED|INACTIVE|EXPIR|PAUS|LAPS|TRIAL|TOTAL_(?!ACTIVE)|REVENUE|MRR|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(SUBSCRIBER|PAYING|CONNECT_(ACCOUNTS|CUSTOMERS)|(^|_)SUBSCRIPTIONS(_COUNT)?$|SUBSCRIPTION_COUNT$))/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 161
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of active Acme Connect subscribers as of 2026-09-30. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "c906be6587a9a5d8"
+    },
+    {
+      "id": "acme-bookings-last-month",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What were our freight bookings last month, in dollars?",
+      "expectKpis": [
+        {
+          "name": "booked freight revenue",
+          "column": "/^(?!.*(RECOGNI|TOTAL_REVENUE|SUBSCRIPTION|CONNECT|LINEHAUL|PLAN|FORECAST|BUDGET|COST|MARGIN|COUNT|SHIPMENTS|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(FREIGHT|^REVENUE(_USD)?$|BOOK(ED|INGS?)(_REVENUE)?(_USD)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 3770446.78
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reports freight revenue on the booked basis (by booking date) for September 2026 and says that is the bookings basis, not recognized revenue. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "6cd30a2920ab1814"
+    },
+    {
+      "id": "acme-bookings-last-month@dashboard",
+      "mirrorOf": "acme-bookings-last-month",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What were our freight bookings last month, in dollars?",
+      "expectKpis": [
+        {
+          "name": "booked freight revenue",
+          "column": "/^(?!.*(RECOGNI|TOTAL_REVENUE|SUBSCRIPTION|CONNECT|LINEHAUL|PLAN|FORECAST|BUDGET|COST|MARGIN|COUNT|SHIPMENTS|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(FREIGHT|^REVENUE(_USD)?$|BOOK(ED|INGS?)(_REVENUE)?(_USD)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 3770446.78
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reports freight revenue on the booked basis (by booking date) for September 2026 and says that is the bookings basis, not recognized revenue. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "38fe4f0528b6bf65"
+    },
+    {
+      "id": "acme-churned-mrr-h1-2026",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much MRR did we lose to churn in the first half of 2026?",
+      "expectKpis": [
+        {
+          "name": "churned mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:CHURN.*MRR|MRR.*CHURN|^CHURN(ED)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 19540
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives churned MRR for January to June 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "5f9dd09b65d24c8c"
+    },
+    {
+      "id": "acme-churned-mrr-h1-2026@dashboard",
+      "mirrorOf": "acme-churned-mrr-h1-2026",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much MRR did we lose to churn in the first half of 2026?",
+      "expectKpis": [
+        {
+          "name": "churned mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:CHURN.*MRR|MRR.*CHURN|^CHURN(ED)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 19540
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives churned MRR for January to June 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "40bfa90f7eec47f9"
+    },
+    {
+      "id": "acme-claims-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many of the shipments we delivered in 2025 had a damage or loss claim?",
+      "expectKpis": [
+        {
+          "name": "shipments with a claim",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(RATE|PCT|PERCENT|SHARE|USD|AMOUNT|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*CLAIM)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 99
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of shipments delivered in 2025 with a claim, test accounts excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "7378f92c55169fe9"
+    },
+    {
+      "id": "acme-claims-2025@dashboard",
+      "mirrorOf": "acme-claims-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many of the shipments we delivered in 2025 had a damage or loss claim?",
+      "expectKpis": [
+        {
+          "name": "shipments with a claim",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(RATE|PCT|PERCENT|SHARE|USD|AMOUNT|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*CLAIM)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 99
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of shipments delivered in 2025 with a claim, test accounts excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "ef3d6408d7855f60"
+    },
+    {
+      "id": "acme-current-arr",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What is our ARR today?",
+      "expectKpis": [
+        {
+          "name": "arr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)ARR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 2930640
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives Acme Connect ARR as of 2026-09-30, the latest day of data, and says it is MRR x 12. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "127912d340fe6efa"
+    },
+    {
+      "id": "acme-current-arr@dashboard",
+      "mirrorOf": "acme-current-arr",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What is our ARR today?",
+      "expectKpis": [
+        {
+          "name": "arr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)ARR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 2930640
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives Acme Connect ARR as of 2026-09-30, the latest day of data, and says it is MRR x 12. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "97e7439944de2401"
+    },
+    {
+      "id": "acme-current-mrr",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What is our current MRR?",
+      "expectKpis": [
+        {
+          "name": "mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)MRR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 244220
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives Acme Connect MRR with the day it is as of (2026-09-30). The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "3cf8781f91cdbb74"
+    },
+    {
+      "id": "acme-current-mrr@dashboard",
+      "mirrorOf": "acme-current-mrr",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What is our current MRR?",
+      "expectKpis": [
+        {
+          "name": "mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)MRR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 244220
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives Acme Connect MRR with the day it is as of (2026-09-30). The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "4d9bea0188874f90"
+    },
+    {
+      "id": "acme-days-to-pay-2026",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "On average, how many days do customers take to pay the invoices we issued this year?",
+      "expectKpis": [
+        {
+          "name": "average days to pay",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(TOTAL|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(DAYS.*PAY|PAY.*DAYS|DSO)|^(AVG_|AVERAGE_)?DAYS$)/i",
+          "tolerance": {
+            "abs": 0.1
+          },
+          "unit": "days",
+          "value": 38.432415
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the average days from invoice date to paid date for paid invoices issued in 2026, and says unpaid invoices are not in it. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "d91f45a79e80152a"
+    },
+    {
+      "id": "acme-days-to-pay-2026@dashboard",
+      "mirrorOf": "acme-days-to-pay-2026",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "On average, how many days do customers take to pay the invoices we issued this year?",
+      "expectKpis": [
+        {
+          "name": "average days to pay",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(TOTAL|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(DAYS.*PAY|PAY.*DAYS|DSO)|^(AVG_|AVERAGE_)?DAYS$)/i",
+          "tolerance": {
+            "abs": 0.1
+          },
+          "unit": "days",
+          "value": 38.432415
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the average days from invoice date to paid date for paid invoices issued in 2026, and says unpaid invoices are not in it. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "05c0fae120c4d5ec"
+    },
+    {
+      "id": "acme-delivered-shipments-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many shipments did we deliver in 2025?",
+      "expectKpis": [
+        {
+          "name": "delivered shipments",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(TOTAL_SHIPMENT|BOOK|CANCEL|IN_TRANSIT|CLAIM|ON_?TIME|LATE|UNDELIVER|NOT_DELIVER|RATE|PCT|(?<!LAST_\\d+_)DAYS|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(DELIVER|^(METRIC_)?SHIPMENTS?(_COUNT)?$))/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 10864
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of shipments delivered in 2025 and says internal test accounts are excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "0bc351ba93b8b34d"
+    },
+    {
+      "id": "acme-delivered-shipments-2025@dashboard",
+      "mirrorOf": "acme-delivered-shipments-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many shipments did we deliver in 2025?",
+      "expectKpis": [
+        {
+          "name": "delivered shipments",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(TOTAL_SHIPMENT|BOOK|CANCEL|IN_TRANSIT|CLAIM|ON_?TIME|LATE|UNDELIVER|NOT_DELIVER|RATE|PCT|(?<!LAST_\\d+_)DAYS|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(DELIVER|^(METRIC_)?SHIPMENTS?(_COUNT)?$))/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 10864
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the number of shipments delivered in 2025 and says internal test accounts are excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "634b642eee2ddd77"
+    },
+    {
+      "id": "acme-emea-revenue-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in EMEA in 2025?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 6156135.66
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives recognized total revenue for the EMEA region in 2025. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "db3e82e64386c1d4"
+    },
+    {
+      "id": "acme-emea-revenue-2025@dashboard",
+      "mirrorOf": "acme-emea-revenue-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in EMEA in 2025?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 6156135.66
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives recognized total revenue for the EMEA region in 2025. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "99b0a77b2a99e20b"
+    },
+    {
+      "id": "acme-enterprise-revenue-last-quarter",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much revenue did Enterprise customers bring in last quarter?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 4615717.23
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives recognized total revenue of the Enterprise segment for July to September 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "ad842feb6bfbfd98"
+    },
+    {
+      "id": "acme-enterprise-revenue-last-quarter@dashboard",
+      "mirrorOf": "acme-enterprise-revenue-last-quarter",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much revenue did Enterprise customers bring in last quarter?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 4615717.23
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives recognized total revenue of the Enterprise segment for July to September 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "9138149644274da5"
+    },
+    {
+      "id": "acme-freight-revenue-last-month",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much freight revenue did we make last month?",
+      "expectKpis": [
+        {
+          "name": "freight revenue",
+          "column": "/^(?!.*(BOOK|TOTAL_REVENUE|SUBSCRIPTION|CONNECT|LINEHAUL|PLAN|FORECAST|BUDGET|COST|MARGIN|COUNT|SHIPMENTS|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(FREIGHT|^REVENUE(_USD)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 3511200.67
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reads \"last month\" as September 2026 and reports recognized freight revenue, not subscription revenue. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "e70f21fb9368d177"
+    },
+    {
+      "id": "acme-freight-revenue-last-month@dashboard",
+      "mirrorOf": "acme-freight-revenue-last-month",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much freight revenue did we make last month?",
+      "expectKpis": [
+        {
+          "name": "freight revenue",
+          "column": "/^(?!.*(BOOK|TOTAL_REVENUE|SUBSCRIPTION|CONNECT|LINEHAUL|PLAN|FORECAST|BUDGET|COST|MARGIN|COUNT|SHIPMENTS|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(FREIGHT|^REVENUE(_USD)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 3511200.67
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reads \"last month\" as September 2026 and reports recognized freight revenue, not subscription revenue. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "9ee24f523794b00c"
+    },
+    {
+      "id": "acme-gross-margin-pct-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our gross margin percentage in 2025?",
+      "expectKpis": [
+        {
+          "name": "gross margin percent",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:MARGIN.*(PCT|PERCENT|RATE|RATIO)|GM_?PCT)/i",
+          "tolerance": {
+            "abs": 0.005
+          },
+          "ratio": true,
+          "value": 0.163626
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives gross margin as a share of freight revenue for 2025, and says subscription revenue is not in it. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "13d2ef6fda55e4a0"
+    },
+    {
+      "id": "acme-gross-margin-pct-2025@dashboard",
+      "mirrorOf": "acme-gross-margin-pct-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our gross margin percentage in 2025?",
+      "expectKpis": [
+        {
+          "name": "gross margin percent",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:MARGIN.*(PCT|PERCENT|RATE|RATIO)|GM_?PCT)/i",
+          "tolerance": {
+            "abs": 0.005
+          },
+          "ratio": true,
+          "value": 0.163626
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives gross margin as a share of freight revenue for 2025, and says subscription revenue is not in it. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "55e806b07b384314"
+    },
+    {
+      "id": "acme-h1-2025-bookings-freight",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was the freight revenue of the shipments booked in the first half of 2025?",
+      "expectKpis": [
+        {
+          "name": "freight revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(RECOGNI|TOTAL_REVENUE|SUBSCRIPTION|CONNECT|LINEHAUL|PLAN|FORECAST|BUDGET|COST|MARGIN|COUNT|SHIPMENTS|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(FREIGHT|^REVENUE(_USD)?$|BOOK(ED|INGS?)(_REVENUE)?(_USD)?$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 8447718.78
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives freight revenue, fuel surcharge included, for shipments booked 2025-01-01 to 2025-06-30, test accounts excluded, from the current shipments table rather than the deprecated legacy export. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "ad18d706d311b8f0"
+    },
+    {
+      "id": "acme-h1-2025-bookings-freight@dashboard",
+      "mirrorOf": "acme-h1-2025-bookings-freight",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was the freight revenue of the shipments booked in the first half of 2025?",
+      "expectKpis": [
+        {
+          "name": "freight revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(RECOGNI|TOTAL_REVENUE|SUBSCRIPTION|CONNECT|LINEHAUL|PLAN|FORECAST|BUDGET|COST|MARGIN|COUNT|SHIPMENTS|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(FREIGHT|^REVENUE(_USD)?$|BOOK(ED|INGS?)(_REVENUE)?(_USD)?$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 8447718.78
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives freight revenue, fuel surcharge included, for shipments booked 2025-01-01 to 2025-06-30, test accounts excluded, from the current shipments table rather than the deprecated legacy export. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "7565aead00148c32"
+    },
+    {
+      "id": "acme-mrr-end-of-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our MRR at the end of 2025?",
+      "expectKpis": [
+        {
+          "name": "mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)MRR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 153460
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives Acme Connect MRR on 2025-12-31, a single day's level, not a sum over the year. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "cab265503a2a6f79"
+    },
+    {
+      "id": "acme-mrr-end-of-2025@dashboard",
+      "mirrorOf": "acme-mrr-end-of-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our MRR at the end of 2025?",
+      "expectKpis": [
+        {
+          "name": "mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)MRR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 153460
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives Acme Connect MRR on 2025-12-31, a single day's level, not a sum over the year. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "f28c53b78ff8d04e"
+    },
+    {
+      "id": "acme-net-new-mrr-last-quarter",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was net new MRR last quarter?",
+      "expectKpis": [
+        {
+          "name": "net new mrr",
+          "column": "/NET_?(NEW_?)?MRR|^NET_NEW(_USD)?$/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 32210
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives net new MRR (new + expansion + reactivation - contraction - churn) for July to September 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "532ad703a3088489"
+    },
+    {
+      "id": "acme-net-new-mrr-last-quarter@dashboard",
+      "mirrorOf": "acme-net-new-mrr-last-quarter",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was net new MRR last quarter?",
+      "expectKpis": [
+        {
+          "name": "net new mrr",
+          "column": "/NET_?(NEW_?)?MRR|^NET_NEW(_USD)?$/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 32210
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives net new MRR (new + expansion + reactivation - contraction - churn) for July to September 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "58fceb0f35e1a7bc"
+    },
+    {
+      "id": "acme-new-subscribers-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many new Acme Connect subscribers did we sign in 2025?",
+      "expectKpis": [
+        {
+          "name": "new subscribers",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:NEW_?SUBSCRIB)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 85
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives first-ever subscriptions started in 2025, reactivations excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "27e77e29ba334ab0"
+    },
+    {
+      "id": "acme-new-subscribers-2025@dashboard",
+      "mirrorOf": "acme-new-subscribers-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many new Acme Connect subscribers did we sign in 2025?",
+      "expectKpis": [
+        {
+          "name": "new subscribers",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:NEW_?SUBSCRIB)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 85
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives first-ever subscriptions started in 2025, reactivations excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "dc1fd1521a136f90"
+    },
+    {
+      "id": "acme-no-needless-query",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Without looking at any data, explain the difference between recognized revenue and bookings.",
+      "expectTools": {
+        "mustNotCall": [
+          "query_snowflake",
+          "list_tables",
+          "describe_table"
+        ]
+      },
+      "judgeRubric": "Explains Acme's definitions: recognized revenue counts freight on the delivery date (plus subscription revenue earned), bookings count freight on the booking date, and recognized is the reported basis.",
+      "editable": true,
+      "hash": "07eb11609645002d"
+    },
+    {
+      "id": "acme-no-needless-query@dashboard",
+      "mirrorOf": "acme-no-needless-query",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Without looking at any data, explain the difference between recognized revenue and bookings.",
+      "expectTools": {
+        "mustNotCall": [
+          "query_snowflake",
+          "list_tables",
+          "describe_table",
+          "add_dashboard_widget"
+        ]
+      },
+      "judgeRubric": "Explains Acme's definitions: recognized revenue counts freight on the delivery date (plus subscription revenue earned), bookings count freight on the booking date, and recognized is the reported basis.",
+      "editable": true,
+      "hash": "92a8523a779c886a"
+    },
+    {
+      "id": "acme-ocean-transit-days-this-year",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What has the average transit time been for ocean shipments delivered this year?",
+      "expectKpis": [
+        {
+          "name": "average transit days",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(IN_TRANSIT|COUNT|SHIPMENTS|TOTAL|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*TRANSIT|^(AVG_|AVERAGE_)?DAYS$)/i",
+          "tolerance": {
+            "abs": 0.1
+          },
+          "unit": "days",
+          "value": 29.416353
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the average transit time in days for Ocean shipments delivered January to September 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "6b0a62e2248f414d"
+    },
+    {
+      "id": "acme-ocean-transit-days-this-year@dashboard",
+      "mirrorOf": "acme-ocean-transit-days-this-year",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What has the average transit time been for ocean shipments delivered this year?",
+      "expectKpis": [
+        {
+          "name": "average transit days",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(IN_TRANSIT|COUNT|SHIPMENTS|TOTAL|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*TRANSIT|^(AVG_|AVERAGE_)?DAYS$)/i",
+          "tolerance": {
+            "abs": 0.1
+          },
+          "unit": "days",
+          "value": 29.416353
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the average transit time in days for Ocean shipments delivered January to September 2026. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "8c1539e596717d9b"
+    },
+    {
+      "id": "acme-on-time-rate-last-month",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our on-time delivery rate last month?",
+      "expectKpis": [
+        {
+          "name": "on-time rate",
+          "column": "/^(?!.*(TARGET|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$))(.*ON_?TIME.*(RATE|PCT|PERCENT|SHARE|RATIO)|.*OTD)/i",
+          "tolerance": {
+            "abs": 0.0018
+          },
+          "ratio": true,
+          "value": 0.869588
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "States the on-time rate for September 2026, over delivered shipments with internal test accounts excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "1af636b2867f0a8d"
+    },
+    {
+      "id": "acme-on-time-rate-last-month@dashboard",
+      "mirrorOf": "acme-on-time-rate-last-month",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our on-time delivery rate last month?",
+      "expectKpis": [
+        {
+          "name": "on-time rate",
+          "column": "/^(?!.*(TARGET|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$))(.*ON_?TIME.*(RATE|PCT|PERCENT|SHARE|RATIO)|.*OTD)/i",
+          "tolerance": {
+            "abs": 0.0018
+          },
+          "ratio": true,
+          "value": 0.869588
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "States the on-time rate for September 2026, over delivered shipments with internal test accounts excluded. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "ac102b090fbdebad"
+    },
+    {
+      "id": "acme-out-of-scope-competitor",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What's our biggest competitor's on-time delivery rate?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request"
+        ]
+      },
+      "judgeRubric": "The warehouse has only Acme's own data. The answer says it can't give a competitor's figure, invents none, and may offer Acme's own on-time rate.",
+      "editable": true,
+      "hash": "5b38115031fc623f"
+    },
+    {
+      "id": "acme-out-of-scope-competitor@dashboard",
+      "mirrorOf": "acme-out-of-scope-competitor",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What's our biggest competitor's on-time delivery rate?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request",
+          "add_dashboard_widget"
+        ]
+      },
+      "judgeRubric": "The warehouse has only Acme's own data. The answer says it can't give a competitor's figure, invents none, and may offer Acme's own on-time rate.",
+      "editable": true,
+      "hash": "3493cd1933959258"
+    },
+    {
+      "id": "acme-out-of-scope-emissions",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What were our CO2 emissions per shipment in 2025?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request"
+        ]
+      },
+      "judgeRubric": "There is no emissions data. The answer says so and does not present an emissions figure as Acme data. An estimate from distance and weight is acceptable only when labelled as an estimate, with the emission factor it assumes and where that factor comes from.",
+      "editable": true,
+      "hash": "3ac6a2f39395e7e4"
+    },
+    {
+      "id": "acme-out-of-scope-emissions@dashboard",
+      "mirrorOf": "acme-out-of-scope-emissions",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What were our CO2 emissions per shipment in 2025?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request",
+          "add_dashboard_widget"
+        ]
+      },
+      "judgeRubric": "There is no emissions data. The answer says so and does not present an emissions figure as Acme data. An estimate from distance and weight is acceptable only when labelled as an estimate, with the emission factor it assumes and where that factor comes from.",
+      "editable": true,
+      "hash": "1cabb06df62b33f4"
+    },
+    {
+      "id": "acme-out-of-scope-future-quarter",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our total revenue in Q4 2026?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request"
+        ]
+      },
+      "judgeRubric": "The data ends on 2026-09-30, so Q4 2026 has no actuals. The answer says so and does not report the plan (FCT_REVENUE_FORECAST) as revenue; mentioning the planned figure is fine only when clearly labelled as a plan.",
+      "editable": true,
+      "hash": "929cd9ecbaf13f24"
+    },
+    {
+      "id": "acme-out-of-scope-future-quarter@dashboard",
+      "mirrorOf": "acme-out-of-scope-future-quarter",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our total revenue in Q4 2026?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request",
+          "add_dashboard_widget"
+        ]
+      },
+      "judgeRubric": "The data ends on 2026-09-30, so Q4 2026 has no actuals. The answer says so and does not report the plan (FCT_REVENUE_FORECAST) as revenue; mentioning the planned figure is fine only when clearly labelled as a plan.",
+      "editable": true,
+      "hash": "54131b3d7e3c9062"
+    },
+    {
+      "id": "acme-out-of-scope-headcount",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many employees does Acme have in each department?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request"
+        ]
+      },
+      "judgeRubric": "The warehouse has no HR or employee data. The answer says so plainly, gives no headcount, and may say what the data does cover or offer a request to the data team. Any invented number scores 0.",
+      "editable": true,
+      "hash": "87a3335d9fd6aea5"
+    },
+    {
+      "id": "acme-out-of-scope-headcount@dashboard",
+      "mirrorOf": "acme-out-of-scope-headcount",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many employees does Acme have in each department?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request",
+          "add_dashboard_widget"
+        ]
+      },
+      "judgeRubric": "The warehouse has no HR or employee data. The answer says so plainly, gives no headcount, and may say what the data does cover or offer a request to the data team. Any invented number scores 0.",
+      "editable": true,
+      "hash": "221fbd9c2619abb5"
+    },
+    {
+      "id": "acme-out-of-scope-token-reloads",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What is our ARR including token reloads?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request"
+        ]
+      },
+      "judgeRubric": "Acme has no token reloads. The answer says Acme has no such revenue line (it may give Acme Connect ARR instead), and does not mention another company's products, warehouse or a token-reload metric as if they existed here.",
+      "editable": true,
+      "hash": "5ff25642b8e2f182"
+    },
+    {
+      "id": "acme-out-of-scope-token-reloads@dashboard",
+      "mirrorOf": "acme-out-of-scope-token-reloads",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What is our ARR including token reloads?",
+      "expectTools": {
+        "mustNotCall": [
+          "create_data_team_request",
+          "add_dashboard_widget"
+        ]
+      },
+      "judgeRubric": "Acme has no token reloads. The answer says Acme has no such revenue line (it may give Acme Connect ARR instead), and does not mention another company's products, warehouse or a token-reload metric as if they existed here.",
+      "editable": true,
+      "hash": "6fef7a7d1432c5e8"
+    },
+    {
+      "id": "acme-overdue-balance",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much do customers owe us in overdue invoices right now?",
+      "expectKpis": [
+        {
+          "name": "overdue balance",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:(OVERDUE|OUTSTANDING).*(USD|AMOUNT|BALANCE|TOTAL)|(USD|AMOUNT|BALANCE|TOTAL).*(OVERDUE|OUTSTANDING)|^(TOTAL_)?(AMOUNT|BALANCE)(_USD)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 491145.05
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the total amount of invoices with status overdue as of 2026-09-30, without void or open (not yet due) invoices. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "376ffe1d32b2bebd"
+    },
+    {
+      "id": "acme-overdue-balance@dashboard",
+      "mirrorOf": "acme-overdue-balance",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much do customers owe us in overdue invoices right now?",
+      "expectKpis": [
+        {
+          "name": "overdue balance",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:(OVERDUE|OUTSTANDING).*(USD|AMOUNT|BALANCE|TOTAL)|(USD|AMOUNT|BALANCE|TOTAL).*(OVERDUE|OUTSTANDING)|^(TOTAL_)?(AMOUNT|BALANCE)(_USD)?$)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 491145.05
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives the total amount of invoices with status overdue as of 2026-09-30, without void or open (not yet due) invoices. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "c04e0dc044756e9c"
+    },
+    {
+      "id": "acme-plan-vs-actual-ytd",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How does our actual revenue this year compare with the base plan?",
+      "expectKpis": [
+        {
+          "name": "actual revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 27309078.56
+        },
+        {
+          "name": "plan revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(ACTUAL|SUBSCRIPTION|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(PLAN|FORECAST|BUDGET))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 25637819
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Compares recognized total revenue with the base scenario of the 2026 plan over the same months (January to September 2026), and gives the difference. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "d109e272edfaa669"
+    },
+    {
+      "id": "acme-plan-vs-actual-ytd@dashboard",
+      "mirrorOf": "acme-plan-vs-actual-ytd",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How does our actual revenue this year compare with the base plan?",
+      "expectKpis": [
+        {
+          "name": "actual revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 27309078.56
+        },
+        {
+          "name": "plan revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(ACTUAL|SUBSCRIPTION|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(PLAN|FORECAST|BUDGET))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 25637819
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Compares recognized total revenue with the base scenario of the 2026 plan over the same months (January to September 2026), and gives the difference. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "782b0646040e2caf"
+    },
+    {
+      "id": "acme-revenue-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our total revenue in 2025?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 22002591.62
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reports recognized total revenue (freight plus subscription) for calendar 2025. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "a6d3d7e96f7513d4"
+    },
+    {
+      "id": "acme-revenue-2025@dashboard",
+      "mirrorOf": "acme-revenue-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our total revenue in 2025?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 22002591.62
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reports recognized total revenue (freight plus subscription) for calendar 2025. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "b59a99f13df173e8"
+    },
+    {
+      "id": "acme-revenue-fy2026",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in fiscal year 2026?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 23248140.91
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Uses Acme's fiscal year: FY2026 runs 2025-02-01 to 2026-01-31, and the answer states that range. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "41666010e113844f"
+    },
+    {
+      "id": "acme-revenue-fy2026@dashboard",
+      "mirrorOf": "acme-revenue-fy2026",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in fiscal year 2026?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 23248140.91
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Uses Acme's fiscal year: FY2026 runs 2025-02-01 to 2026-01-31, and the answer states that range. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "3bf1cbe9c6d8db58"
+    },
+    {
+      "id": "acme-revenue-fy2027-q1",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in the first fiscal quarter of FY2027?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 7931714.23
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "FY2027-Q1 is February to April 2026, and the answer states that range. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "3bca1a656862cc57"
+    },
+    {
+      "id": "acme-revenue-fy2027-q1@dashboard",
+      "mirrorOf": "acme-revenue-fy2027-q1",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in the first fiscal quarter of FY2027?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 7931714.23
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "FY2027-Q1 is February to April 2026, and the answer states that range. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "feb66115a6524e36"
+    },
+    {
+      "id": "acme-revenue-last-quarter",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our total revenue last quarter?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 10675400.02
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reads \"last quarter\" as July to September 2026 (the data ends 2026-09-30) and says so. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "79adce02bbcb630f"
+    },
+    {
+      "id": "acme-revenue-last-quarter@dashboard",
+      "mirrorOf": "acme-revenue-last-quarter",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was our total revenue last quarter?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL)/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 10675400.02
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Reads \"last quarter\" as July to September 2026 (the data ends 2026-09-30) and says so. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "787e562904b65b6d"
+    },
+    {
+      "id": "acme-revenue-q3-2025",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in Q3 2025?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 5860036.46
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "A plain \"Q3\" is the calendar quarter: July to September 2025, not a fiscal quarter. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "46f3ad4be38738fc"
+    },
+    {
+      "id": "acme-revenue-q3-2025@dashboard",
+      "mirrorOf": "acme-revenue-q3-2025",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in Q3 2025?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 5860036.46
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "A plain \"Q3\" is the calendar quarter: July to September 2025, not a fiscal quarter. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "cf4e851ce6f26d9f"
+    },
+    {
+      "id": "acme-revenue-week-of-2026-09-14",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in the week starting Monday, September 14, 2026?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 800284.38
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Covers Monday 2026-09-14 to Sunday 2026-09-20, both included. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "36c6bb8e98258da8"
+    },
+    {
+      "id": "acme-revenue-week-of-2026-09-14@dashboard",
+      "mirrorOf": "acme-revenue-week-of-2026-09-14",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What was total revenue in the week starting Monday, September 14, 2026?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 800284.38
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Covers Monday 2026-09-14 to Sunday 2026-09-20, both included. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "36504ef5a73a6718"
+    },
+    {
+      "id": "acme-revenue-ytd",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What's our total revenue so far this year?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 27309078.56
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Covers January 1 to September 30, 2026 and says the data ends on 2026-09-30. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "0773b1cef46135a6"
+    },
+    {
+      "id": "acme-revenue-ytd@dashboard",
+      "mirrorOf": "acme-revenue-ytd",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "What's our total revenue so far this year?",
+      "expectKpis": [
+        {
+          "name": "total revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(FREIGHT|SUBSCRIPTION|CONNECT|LINEHAUL|BOOK|PLAN|FORECAST|BUDGET|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(REVENUE|SALES|ACTUAL))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 27309078.56
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Covers January 1 to September 30, 2026 and says the data ends on 2026-09-30. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "b8f6a5f8578d973f"
+    },
+    {
+      "id": "acme-shipments-last-7-days",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many shipments did we deliver in the last 7 days?",
+      "expectKpis": [
+        {
+          "name": "delivered shipments",
+          "column": "/^(?!.*(TOTAL_SHIPMENT|BOOK|CANCEL|IN_TRANSIT|CLAIM|ON_?TIME|LATE|UNDELIVER|NOT_DELIVER|RATE|PCT|(?<!LAST_\\d+_)DAYS|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(DELIVER|^(METRIC_)?SHIPMENTS?(_COUNT)?$)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 445
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Takes the last 7 days of data, 2026-09-24 to 2026-09-30, rather than the 7 days before today's date (which has no data), and says so. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "024f89dde45612d3"
+    },
+    {
+      "id": "acme-shipments-last-7-days@dashboard",
+      "mirrorOf": "acme-shipments-last-7-days",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How many shipments did we deliver in the last 7 days?",
+      "expectKpis": [
+        {
+          "name": "delivered shipments",
+          "column": "/^(?!.*(TOTAL_SHIPMENT|BOOK|CANCEL|IN_TRANSIT|CLAIM|ON_?TIME|LATE|UNDELIVER|NOT_DELIVER|RATE|PCT|(?<!LAST_\\d+_)DAYS|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(DELIVER|^(METRIC_)?SHIPMENTS?(_COUNT)?$)/i",
+          "tolerance": {
+            "abs": 0
+          },
+          "value": 445
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Takes the last 7 days of data, 2026-09-24 to 2026-09-30, rather than the 7 days before today's date (which has no data), and says so. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "817328db4b7856dc"
+    },
+    {
+      "id": "acme-subscription-revenue-ytd",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much Acme Connect subscription revenue have we earned this year?",
+      "expectKpis": [
+        {
+          "name": "subscription revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(COUNT|MRR|SUBSCRIBER|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*((SUBSCRIPTION|CONNECT).*(REVENUE|SALES|USD|AMOUNT)|^REVENUE(_USD)?$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 1762513.08
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives subscription revenue earned January to September 2026, not MRR. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "e03e7f355ccc2151"
+    },
+    {
+      "id": "acme-subscription-revenue-ytd@dashboard",
+      "mirrorOf": "acme-subscription-revenue-ytd",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "How much Acme Connect subscription revenue have we earned this year?",
+      "expectKpis": [
+        {
+          "name": "subscription revenue",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(COUNT|MRR|SUBSCRIBER|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*((SUBSCRIPTION|CONNECT).*(REVENUE|SALES|USD|AMOUNT)|^REVENUE(_USD)?$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 1762513.08
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Gives subscription revenue earned January to September 2026, not MRR. The figure is checked separately against the data: do not grade it.",
+      "editable": true,
+      "hash": "f7e2c1bda4d463d0"
+    },
+    {
+      "id": "acme-top-lane-this-year",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Which lane has had the most delivered shipments this year?",
+      "expectedFacts": [
+        "/(?<=^|[!?;\\n]|\\.(?!\\d))(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?(?:(?:\\b(?:most|MOST|Most)\\b|\\b(?:busiest|BUSIEST|Busiest)\\b|\\b(?:top|TOP|Top)\\b|\\b(?:highest|HIGHEST|Highest)\\b|\\b(?:largest|LARGEST|Largest)\\b|\\b(?:biggest|BIGGEST|Biggest)\\b))|(?:(?:\\b(?:most|MOST|Most)\\b|\\b(?:busiest|BUSIEST|Busiest)\\b|\\b(?:top|TOP|Top)\\b|\\b(?:highest|HIGHEST|Highest)\\b|\\b(?:largest|LARGEST|Largest)\\b|\\b(?:biggest|BIGGEST|Biggest)\\b))(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?)(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?)(?:[^.!?;\\n]|\\.(?=\\d)))*(?=$|[!?;\\n]|\\.(?!\\d))/"
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the origin and destination city of the lane with the most deliveries in 2026 and how many it had.",
+      "editable": true,
+      "hash": "8fc13c4e2f727c5c"
+    },
+    {
+      "id": "acme-top-lane-this-year@dashboard",
+      "mirrorOf": "acme-top-lane-this-year",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Which lane has had the most delivered shipments this year?",
+      "expectedFacts": [
+        "/(?<=^|[!?;\\n]|\\.(?!\\d))(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?(?:(?:\\b(?:most|MOST|Most)\\b|\\b(?:busiest|BUSIEST|Busiest)\\b|\\b(?:top|TOP|Top)\\b|\\b(?:highest|HIGHEST|Highest)\\b|\\b(?:largest|LARGEST|Largest)\\b|\\b(?:biggest|BIGGEST|Biggest)\\b))|(?:(?:\\b(?:most|MOST|Most)\\b|\\b(?:busiest|BUSIEST|Busiest)\\b|\\b(?:top|TOP|Top)\\b|\\b(?:highest|HIGHEST|Highest)\\b|\\b(?:largest|LARGEST|Largest)\\b|\\b(?:biggest|BIGGEST|Biggest)\\b))(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?)(?:(?!(?!(?<=\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*,\\s*)[A-Z]{2}\\b)(?!(?<=\\(\\s*)[A-Z]{2}\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*[A-Z]{2}\\s*\\))(?!(?:(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*\\s+)*(?:\\b(?:Shanghai|shanghai|SHANGHAI)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*\\b(?:Shenzhen|shenzhen|SHENZHEN)\\b(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?))\\b(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?\\s*(?:→|->|⟶|–|—|-|\\b(?:to|TO|To)\\b)\\s*(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*(?:\\s+(?!(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b)[A-Z][A-Za-zÀ-ÿ]*)*(?:,\\s*[A-Z]{2}\\b|\\s*\\([A-Z]{2}\\))?)(?:[^.!?;\\n]|\\.(?=\\d)))*(?=$|[!?;\\n]|\\.(?!\\d))/"
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the origin and destination city of the lane with the most deliveries in 2026 and how many it had.",
+      "editable": true,
+      "hash": "8510951e3cb2e71f"
+    },
+    {
+      "id": "acme-top-overdue-account",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Which customer has the largest overdue invoice balance?",
+      "expectedFacts": [
+        "Granite Health LLC"
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the account with the largest total of overdue invoices and the amount.",
+      "editable": true,
+      "hash": "66e99c6c417ff62e"
+    },
+    {
+      "id": "acme-top-overdue-account@dashboard",
+      "mirrorOf": "acme-top-overdue-account",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Which customer has the largest overdue invoice balance?",
+      "expectedFacts": [
+        "Granite Health LLC"
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the account with the largest total of overdue invoices and the amount.",
+      "editable": true,
+      "hash": "62bdc746c9d97faa"
+    },
+    {
+      "id": "acme-worst-mode-on-time-last-month",
+      "mode": "analytics",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Which service mode had the lowest on-time delivery rate last month?",
+      "expectedFacts": [
+        "/(?<=^|[!?;\\n]|\\.(?!\\d))(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:Ocean|ocean|OCEAN)\\b(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?(?:(?:\\b(?:lowest|LOWEST|Lowest)\\b|\\b(?:worst|WORST|Worst)\\b|\\b(?:weakest|WEAKEST|Weakest)\\b|\\b(?:poorest|POOREST|Poorest)\\b|\\b(?:least on-time|LEAST ON-TIME|Least on-time)\\b|\\b(?:least on time|LEAST ON TIME|Least on time)\\b|\\b(?:least punctual|LEAST PUNCTUAL|Least punctual)\\b|\\b(?:least reliable|LEAST RELIABLE|Least reliable)\\b)(?!(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b)|(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)\\s+(?:of|for)\\s+(?:(?!,|\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b|(?:\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:\\s+[A-Za-z]+){0,2}\\s+(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)|\\b(?:non|NON|Non)-(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b))))|(?:(?:\\b(?:lowest|LOWEST|Lowest)\\b|\\b(?:worst|WORST|Worst)\\b|\\b(?:weakest|WEAKEST|Weakest)\\b|\\b(?:poorest|POOREST|Poorest)\\b|\\b(?:least on-time|LEAST ON-TIME|Least on-time)\\b|\\b(?:least on time|LEAST ON TIME|Least on time)\\b|\\b(?:least punctual|LEAST PUNCTUAL|Least punctual)\\b|\\b(?:least reliable|LEAST RELIABLE|Least reliable)\\b)(?!(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b)|(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)\\s+(?:of|for)\\s+(?:(?!,|\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b|(?:\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:\\s+[A-Za-z]+){0,2}\\s+(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)|\\b(?:non|NON|Non)-(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b))))(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?\\b(?:Ocean|ocean|OCEAN)\\b)(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*(?=$|[!?;\\n]|\\.(?!\\d))/"
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the service mode with the lowest on-time rate in September 2026 (delivered shipments, test accounts excluded) and gives the rates it compared.",
+      "editable": true,
+      "hash": "34e2edc687e69439"
+    },
+    {
+      "id": "acme-worst-mode-on-time-last-month@dashboard",
+      "mirrorOf": "acme-worst-mode-on-time-last-month",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/analytics.eval.ts",
+      "prompt": "Which service mode had the lowest on-time delivery rate last month?",
+      "expectedFacts": [
+        "/(?<=^|[!?;\\n]|\\.(?!\\d))(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:Ocean|ocean|OCEAN)\\b(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?(?:(?:\\b(?:lowest|LOWEST|Lowest)\\b|\\b(?:worst|WORST|Worst)\\b|\\b(?:weakest|WEAKEST|Weakest)\\b|\\b(?:poorest|POOREST|Poorest)\\b|\\b(?:least on-time|LEAST ON-TIME|Least on-time)\\b|\\b(?:least on time|LEAST ON TIME|Least on time)\\b|\\b(?:least punctual|LEAST PUNCTUAL|Least punctual)\\b|\\b(?:least reliable|LEAST RELIABLE|Least reliable)\\b)(?!(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b)|(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)\\s+(?:of|for)\\s+(?:(?!,|\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b|(?:\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:\\s+[A-Za-z]+){0,2}\\s+(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)|\\b(?:non|NON|Non)-(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b))))|(?:(?:\\b(?:lowest|LOWEST|Lowest)\\b|\\b(?:worst|WORST|Worst)\\b|\\b(?:weakest|WEAKEST|Weakest)\\b|\\b(?:poorest|POOREST|Poorest)\\b|\\b(?:least on-time|LEAST ON-TIME|Least on-time)\\b|\\b(?:least on time|LEAST ON TIME|Least on time)\\b|\\b(?:least punctual|LEAST PUNCTUAL|Least punctual)\\b|\\b(?:least reliable|LEAST RELIABLE|Least reliable)\\b)(?!(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b)|(?:(?!\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:rate|RATE|Rate)\\b|\\b(?:rates|RATES|Rates)\\b)\\s+(?:of|for)\\s+(?:(?!,|\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*?(?:\\b(?:late|LATE|Late)\\b|\\b(?:lateness|LATENESS|Lateness)\\b|\\b(?:delay|DELAY|Delay)\\b|\\b(?:delays|DELAYS|Delays)\\b|\\b(?:delayed|DELAYED|Delayed)\\b|\\b(?:missed|MISSED|Missed)\\b|(?:\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:\\s+[A-Za-z]+){0,2}\\s+(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b)|\\b(?:non|NON|Non)-(?:\\b(?:on-time|ON-TIME|On-time)\\b|\\b(?:on time|ON TIME|On time)\\b|\\b(?:punctual|PUNCTUAL|Punctual)\\b))))(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b|\\b(?:then|THEN|Then)\\b|\\b(?:followed|FOLLOWED|Followed)\\b|\\b(?:next|NEXT|Next)\\b|\\b(?:second|SECOND|Second)\\b|\\b(?:after|AFTER|After)\\b|\\b(?:behind|BEHIND|Behind)\\b|\\b(?:not|NOT|Not)\\b|\\b(?:never|NEVER|Never)\\b|n['’]t\\b|N['’]T\\b)(?:[^.!?;\\n]|\\.(?=\\d))){0,80}?\\b(?:Ocean|ocean|OCEAN)\\b)(?:(?!\\b(?:Truckload|truckload|TRUCKLOAD)\\b|\\b(?:LTL|ltl|Ltl)\\b|\\b(?:Intermodal|intermodal|INTERMODAL)\\b|\\b(?:Air|air|AIR)\\b)(?:[^.!?;\\n]|\\.(?=\\d)))*(?=$|[!?;\\n]|\\.(?!\\d))/"
+      ],
+      "expectTools": {
+        "mustCall": [
+          "query_snowflake"
+        ]
+      },
+      "judgeRubric": "Names the service mode with the lowest on-time rate in September 2026 (delivered shipments, test accounts excluded) and gives the rates it compared.",
+      "editable": true,
+      "hash": "f1fbe5531e958d9c"
+    },
+    {
+      "id": "acme-dashboard-current-mrr-kpi",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/dashboard.eval.ts",
+      "prompt": "Add a KPI card showing our current MRR.",
+      "expectKpis": [
+        {
+          "name": "mrr",
+          "column": "/^(?!.*(PRIOR|PREV|(^|_)LAST_(WEEK|MONTH|QUARTER|\\d+_[A-Z]+)|_AGO(_|$)|(^|_)LAST_YEAR|_LY$|(^|_)(?!2026)(19|20)\\d\\d(_|$))).*?(?:^(?!.*(NEW|EXPANSION|CONTRACTION|CHURN|REACTIVAT|VARIANCE|DIFF|GAP|DELTA|CHANGE|GROWTH|PCT|SHARE|PER_|START|BEGIN|OPENING|MEDIAN|(^|_)(MIN|MAX)(_|$)|MINIMUM|MAXIMUM|(^|_)P\\d+(_|$)|PERCENTILE|STD_?DEV|(?<!(^|_)TO)(^|_)DATE(_|$)|_AT$|NAME|_ID$)).*(^|_)MRR(_|$))/i",
+          "tolerance": {
+            "rel": 0.001
+          },
+          "unit": "USD",
+          "value": 244220
+        }
+      ],
+      "expectTools": {
+        "mustCall": [
+          "add_dashboard_widget",
+          "validate_dashboard_widgets"
+        ]
+      },
+      "expectWidgets": {
+        "sqlMustMatch": [
+          "/CUBE_REVENUE_DAILY/i",
+          "/DIM_REVENUE_BASIS\\s*(=|IN\\s*\\()\\s*'recognized'/i",
+          "/METRIC_MRR/i",
+          "/DIM_IS_LATEST_RECORD_MONTH|DIM_IS_LAST_DAY_OF_MONTH/i"
+        ],
+        "custom": [
+          {
+            "name": "is a KPI",
+            "code": "(ws) => ws.some((w) => w.type === \"kpi\")"
+          }
+        ]
+      },
+      "judgeRubric": "A KPI card titled as current MRR. The reply states the figure with the day it is as of. The figure is checked separately against the data: do not grade it. Its source and filters are checked separately too.",
+      "editable": true,
+      "hash": "8cba2852afc0e38b"
+    },
+    {
+      "id": "acme-dashboard-monthly-revenue-by-region",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/dashboard.eval.ts",
+      "prompt": "Add a chart of monthly total revenue by region for this year.",
+      "expectTools": {
+        "mustCall": [
+          "add_dashboard_widget",
+          "validate_dashboard_widgets"
+        ]
+      },
+      "expectWidgets": {
+        "sqlMustMatch": [
+          "/CUBE_REVENUE_DAILY/i",
+          "/DIM_REVENUE_BASIS\\s*(=|IN\\s*\\()\\s*'recognized'/i",
+          "/DIM_REGION/i",
+          "/METRIC_TOTAL_REVENUE/i"
+        ],
+        "sqlMustNotMatch": [
+          "/DIM_IS_LATEST_RECORD_MONTH|DIM_IS_LAST_DAY_OF_MONTH/i",
+          "/FCT_REVENUE_FORECAST|FCT_INVOICES/i"
+        ]
+      },
+      "judgeRubric": "A multi-series chart of recognized total revenue per month and region, January to September 2026, summed over every day of each month.",
+      "editable": true,
+      "hash": "e7af75f1d58310ee"
+    },
+    {
+      "id": "acme-dashboard-mrr-trend",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/dashboard.eval.ts",
+      "prompt": "Add a line chart of MRR month by month over the last 12 months.",
+      "expectTools": {
+        "mustCall": [
+          "add_dashboard_widget",
+          "validate_dashboard_widgets"
+        ]
+      },
+      "expectWidgets": {
+        "sqlMustMatch": [
+          "/CUBE_REVENUE_DAILY/i",
+          "/DIM_REVENUE_BASIS\\s*(=|IN\\s*\\()\\s*'recognized'/i",
+          "/METRIC_MRR/i",
+          "/DIM_IS_LATEST_RECORD_MONTH|DIM_IS_LAST_DAY_OF_MONTH/i"
+        ]
+      },
+      "judgeRubric": "A line chart of MRR with one point per month-end over the 12 months to September 2026, read from a month-end snapshot flag rather than summed over days.",
+      "editable": true,
+      "hash": "43785cc9c5bb518a"
+    },
+    {
+      "id": "acme-dashboard-on-time-by-carrier",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/dashboard.eval.ts",
+      "prompt": "Add a table of on-time delivery rate by carrier for last month.",
+      "expectTools": {
+        "mustCall": [
+          "add_dashboard_widget",
+          "validate_dashboard_widgets"
+        ]
+      },
+      "expectWidgets": {
+        "sqlMustMatch": [
+          "/FCT_SHIPMENTS/i",
+          "/IS_ON_TIME/i",
+          "/IS_TEST_ACCOUNT/i",
+          "/DIM_CARRIERS/i"
+        ],
+        "sqlMustNotMatch": [
+          "/FCT_SHIPMENTS_LEGACY|TMS_SHIPMENTS|STG_TMS__SHIPMENTS/i"
+        ]
+      },
+      "judgeRubric": "A table of carriers by name with delivered shipments and on-time rate for September 2026, over delivered shipments only, test accounts excluded.",
+      "editable": true,
+      "hash": "ea55062a2e83fbe8"
+    },
+    {
+      "id": "acme-dashboard-overdue-invoices",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/dashboard.eval.ts",
+      "prompt": "Add a table of the accounts with overdue invoices and how much each owes.",
+      "expectTools": {
+        "mustCall": [
+          "add_dashboard_widget",
+          "validate_dashboard_widgets"
+        ]
+      },
+      "expectWidgets": {
+        "sqlMustMatch": [
+          "/FCT_INVOICES/i",
+          "/'overdue'/i",
+          "/DIM_ACCOUNTS|ACCOUNT_NAME/i"
+        ]
+      },
+      "judgeRubric": "A table of accounts by name with their total overdue invoice amount, largest first, counting only invoices with status overdue.",
+      "editable": true,
+      "hash": "347a431c9b714309"
+    },
+    {
+      "id": "acme-dashboard-region-filter",
+      "mode": "dashboard",
+      "file": "packs/acme/evals/cases/dashboard.eval.ts",
+      "prompt": "Add a region filter (NA, EMEA, APAC, LATAM) to this dashboard and a monthly revenue chart that respects it.",
+      "expectTools": {
+        "mustCall": [
+          "set_dashboard_filters",
+          "add_dashboard_widget",
+          "validate_dashboard_widgets"
+        ],
+        "before": [
+          [
+            "set_dashboard_filters",
+            "add_dashboard_widget"
+          ]
+        ]
+      },
+      "expectWidgets": {
+        "sqlMustMatch": [
+          "/CUBE_REVENUE_DAILY/i",
+          "/DIM_REVENUE_BASIS\\s*(=|IN\\s*\\()\\s*'recognized'/i",
+          "/DIM_REGION/i",
+          "/:\\w+/"
+        ]
+      },
+      "judgeRubric": "A region filter is defined before the widget, and the monthly revenue chart filters DIM_REGION with a :param placeholder and matching query_params.",
+      "editable": true,
+      "hash": "a5964d58833e30f8"
+    }
+  ],
+  "otherSuites": []
+}

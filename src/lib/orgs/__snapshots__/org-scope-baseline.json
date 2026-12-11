@@ -1,0 +1,14 @@
+{
+  "src/lib/roles/manage.ts": {
+    "api_tokens": 1
+  },
+  "src/lib/roles/members.ts": {
+    "api_tokens": 1,
+    "dashboards": 1,
+    "decks": 1,
+    "labels": 1,
+    "scheduled_queries": 1,
+    "sessions": 1,
+    "workflows": 1
+  }
+}

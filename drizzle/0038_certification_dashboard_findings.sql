@@ -1,0 +1,1 @@
+ALTER TABLE "app"."dashboard_certification_reviews" ADD COLUMN "dashboard_findings" jsonb;

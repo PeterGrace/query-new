@@ -1,0 +1,1624 @@
+{
+  "chat": {
+    "tools": {
+      "list_tables": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "describe_table": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "run_sql": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "row_count": {
+              "type": "number"
+            },
+            "execution_time_ms": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "row_count"
+          ]
+        }
+      },
+      "generate_chart": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "execute_python": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_dbt_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_dbt_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_metrics_docs": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_model_lineage": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_github_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_github_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "review_analysis": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "deep_research": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "fetch_url": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "query_example_db": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_recent_conversations": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_messages": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_comments": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_contact_by_email": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_teammates": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_conversations": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_caller_stats": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_page_views": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_unique_visitors": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_search_queries": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback_by_page": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_issues": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_teams": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_projects": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_data_team_request": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_sentry": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_incidents": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_incident": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_incident_updates": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_incident_stats": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_stripe_coupons": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_stripe_coupon": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_stripe_discounts": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "check_data_availability": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "read_paper": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "edit_paper": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "save_chat_as_paper": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "ask_user": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "create_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_plan_step": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "revise_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_scheduled_query": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "propose_config_edit": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "memory": {
+        "concurrencySafe": "by-input",
+        "directCall": false,
+        "outputSchema": null
+      }
+    },
+    "subagent": [
+      "list_tables",
+      "describe_table",
+      "run_sql",
+      "get_dbt_file",
+      "search_dbt_code",
+      "get_metrics_docs",
+      "get_model_lineage",
+      "get_github_file",
+      "search_github_code",
+      "review_analysis",
+      "deep_research",
+      "fetch_url",
+      "query_example_db",
+      "mintlify_get_assistant_conversations",
+      "mintlify_get_assistant_caller_stats",
+      "mintlify_get_page_views",
+      "mintlify_get_unique_visitors",
+      "mintlify_get_search_queries",
+      "mintlify_get_feedback",
+      "mintlify_get_feedback_by_page",
+      "list_linear_issues",
+      "list_linear_teams",
+      "list_linear_projects",
+      "search_sentry",
+      "list_incidents",
+      "get_incident",
+      "get_incident_updates",
+      "get_incident_stats",
+      "list_stripe_coupons",
+      "get_stripe_coupon",
+      "list_stripe_discounts",
+      "read_paper",
+      "memory"
+    ]
+  },
+  "dashboard": {
+    "tools": {
+      "list_tables": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "describe_table": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "run_sql": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "row_count": {
+              "type": "number"
+            },
+            "execution_time_ms": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "row_count"
+          ]
+        }
+      },
+      "get_dbt_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_dbt_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_metrics_docs": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_model_lineage": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "review_analysis": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "deep_research": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "fetch_url": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "query_example_db": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_conversations": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_caller_stats": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_page_views": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_unique_visitors": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_search_queries": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback_by_page": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_recent_conversations": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_messages": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_comments": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_contact_by_email": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_teammates": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_issues": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_teams": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_projects": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_data_team_request": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "add_dashboard_widget": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_dashboard_widget": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "remove_dashboard_widget": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "validate_dashboard_widgets": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "set_dashboard_filters": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "check_data_availability": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "ask_user": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "create_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_plan_step": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "revise_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_scheduled_query": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "propose_config_edit": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "memory": {
+        "concurrencySafe": "by-input",
+        "directCall": false,
+        "outputSchema": null
+      }
+    },
+    "subagent": [
+      "list_tables",
+      "describe_table",
+      "run_sql",
+      "get_dbt_file",
+      "search_dbt_code",
+      "get_metrics_docs",
+      "get_model_lineage",
+      "review_analysis",
+      "deep_research",
+      "fetch_url",
+      "query_example_db",
+      "mintlify_get_assistant_conversations",
+      "mintlify_get_assistant_caller_stats",
+      "mintlify_get_page_views",
+      "mintlify_get_unique_visitors",
+      "mintlify_get_search_queries",
+      "mintlify_get_feedback",
+      "mintlify_get_feedback_by_page",
+      "list_linear_issues",
+      "list_linear_teams",
+      "list_linear_projects",
+      "validate_dashboard_widgets",
+      "memory"
+    ]
+  },
+  "certificationFix": {
+    "tools": {
+      "list_tables": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "describe_table": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "run_sql": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "row_count": {
+              "type": "number"
+            },
+            "execution_time_ms": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "row_count"
+          ]
+        }
+      },
+      "get_dbt_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_dbt_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_metrics_docs": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_model_lineage": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "review_analysis": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "deep_research": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "fetch_url": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "query_example_db": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_conversations": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_caller_stats": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_page_views": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_unique_visitors": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_search_queries": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback_by_page": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_recent_conversations": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_messages": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_comments": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_contact_by_email": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_teammates": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_issues": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_teams": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_projects": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_data_team_request": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "add_dashboard_widget": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_dashboard_widget": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "remove_dashboard_widget": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "validate_dashboard_widgets": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "set_dashboard_filters": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "check_data_availability": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "apply_certification_proposal": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "ask_user": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "create_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_plan_step": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "revise_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_scheduled_query": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "propose_config_edit": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "memory": {
+        "concurrencySafe": "by-input",
+        "directCall": false,
+        "outputSchema": null
+      }
+    },
+    "subagent": [
+      "list_tables",
+      "describe_table",
+      "run_sql",
+      "get_dbt_file",
+      "search_dbt_code",
+      "get_metrics_docs",
+      "get_model_lineage",
+      "review_analysis",
+      "deep_research",
+      "fetch_url",
+      "query_example_db",
+      "mintlify_get_assistant_conversations",
+      "mintlify_get_assistant_caller_stats",
+      "mintlify_get_page_views",
+      "mintlify_get_unique_visitors",
+      "mintlify_get_search_queries",
+      "mintlify_get_feedback",
+      "mintlify_get_feedback_by_page",
+      "list_linear_issues",
+      "list_linear_teams",
+      "list_linear_projects",
+      "validate_dashboard_widgets",
+      "memory"
+    ]
+  },
+  "certificationReview": {
+    "tools": {
+      "list_tables": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "describe_table": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "run_sql": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "row_count": {
+              "type": "number"
+            },
+            "execution_time_ms": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "row_count"
+          ]
+        }
+      },
+      "get_dbt_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_dbt_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_metrics_docs": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_model_lineage": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "submit_certification_review": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "ask_user": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "create_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_plan_step": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "revise_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_scheduled_query": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "propose_config_edit": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "memory": {
+        "concurrencySafe": "by-input",
+        "directCall": false,
+        "outputSchema": null
+      }
+    },
+    "subagent": [
+      "list_tables",
+      "describe_table",
+      "run_sql",
+      "get_dbt_file",
+      "search_dbt_code",
+      "get_metrics_docs",
+      "get_model_lineage",
+      "memory"
+    ]
+  },
+  "builder": {
+    "tools": {
+      "list_tables": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "describe_table": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "run_sql": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "row_count": {
+              "type": "number"
+            },
+            "execution_time_ms": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "row_count"
+          ]
+        }
+      },
+      "get_metrics_docs": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "write_app_files": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "read_app_files": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "save_app_query": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "delete_app_query": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_workflow": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_workflow": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_available_tools": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "ask_user": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "create_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_plan_step": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "revise_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_scheduled_query": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "propose_config_edit": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "memory": {
+        "concurrencySafe": "by-input",
+        "directCall": false,
+        "outputSchema": null
+      }
+    },
+    "subagent": [
+      "list_tables",
+      "describe_table",
+      "run_sql",
+      "get_metrics_docs",
+      "list_available_tools",
+      "memory"
+    ]
+  },
+  "paper": {
+    "tools": {
+      "list_tables": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "describe_table": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "run_sql": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "row_count": {
+              "type": "number"
+            },
+            "execution_time_ms": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "row_count"
+          ]
+        }
+      },
+      "generate_chart": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "execute_python": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_dbt_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_dbt_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_metrics_docs": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_model_lineage": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_github_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_github_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "review_analysis": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "deep_research": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "fetch_url": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "query_example_db": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_recent_conversations": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_messages": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_conversation_comments": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_contact_by_email": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_teammates": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_conversations": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_assistant_caller_stats": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_page_views": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_unique_visitors": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_search_queries": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "mintlify_get_feedback_by_page": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_issues": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_teams": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_linear_projects": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_data_team_request": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_sentry": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_incidents": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_incident": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_incident_updates": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_incident_stats": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_stripe_coupons": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_stripe_coupon": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_stripe_discounts": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "check_data_availability": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "list_papers": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "read_paper": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_paper": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "edit_paper": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "insert_paper_block": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "comment_on_paper": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "ask_user": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "create_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_plan_step": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "revise_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_scheduled_query": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "propose_config_edit": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "memory": {
+        "concurrencySafe": "by-input",
+        "directCall": false,
+        "outputSchema": null
+      }
+    },
+    "subagent": [
+      "list_tables",
+      "describe_table",
+      "run_sql",
+      "get_dbt_file",
+      "search_dbt_code",
+      "get_metrics_docs",
+      "get_model_lineage",
+      "get_github_file",
+      "search_github_code",
+      "review_analysis",
+      "deep_research",
+      "fetch_url",
+      "query_example_db",
+      "mintlify_get_assistant_conversations",
+      "mintlify_get_assistant_caller_stats",
+      "mintlify_get_page_views",
+      "mintlify_get_unique_visitors",
+      "mintlify_get_search_queries",
+      "mintlify_get_feedback",
+      "mintlify_get_feedback_by_page",
+      "list_linear_issues",
+      "list_linear_teams",
+      "list_linear_projects",
+      "search_sentry",
+      "list_incidents",
+      "get_incident",
+      "get_incident_updates",
+      "get_incident_stats",
+      "list_stripe_coupons",
+      "get_stripe_coupon",
+      "list_stripe_discounts",
+      "list_papers",
+      "read_paper",
+      "memory"
+    ]
+  },
+  "monitor": {
+    "tools": {
+      "list_tables": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "describe_table": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "run_sql": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "row_count": {
+              "type": "number"
+            },
+            "execution_time_ms": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "row_count"
+          ]
+        }
+      },
+      "execute_python": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "generate_chart": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_dbt_file": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "search_dbt_code": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_metrics_docs": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "get_model_lineage": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "review_analysis": {
+        "concurrencySafe": true,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "ask_user": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "create_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "update_plan_step": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "revise_plan": {
+        "concurrencySafe": false,
+        "directCall": false,
+        "outputSchema": null
+      },
+      "create_scheduled_query": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "propose_config_edit": {
+        "concurrencySafe": false,
+        "directCall": true,
+        "outputSchema": null
+      },
+      "memory": {
+        "concurrencySafe": "by-input",
+        "directCall": false,
+        "outputSchema": null
+      }
+    },
+    "subagent": [
+      "list_tables",
+      "describe_table",
+      "run_sql",
+      "get_dbt_file",
+      "search_dbt_code",
+      "get_metrics_docs",
+      "get_model_lineage",
+      "review_analysis",
+      "memory"
+    ]
+  },
+  "concurrencySafe": [
+    "list_tables",
+    "describe_table",
+    "run_sql",
+    "get_dbt_file",
+    "search_dbt_code",
+    "get_metrics_docs",
+    "get_model_lineage",
+    "get_github_file",
+    "search_github_code",
+    "review_analysis",
+    "deep_research",
+    "fetch_url",
+    "query_example_db",
+    "mintlify_get_assistant_conversations",
+    "mintlify_get_assistant_caller_stats",
+    "mintlify_get_page_views",
+    "mintlify_get_unique_visitors",
+    "mintlify_get_search_queries",
+    "mintlify_get_feedback",
+    "mintlify_get_feedback_by_page",
+    "list_linear_issues",
+    "list_linear_teams",
+    "list_linear_projects",
+    "search_sentry",
+    "list_incidents",
+    "get_incident",
+    "get_incident_updates",
+    "get_incident_stats",
+    "list_stripe_coupons",
+    "get_stripe_coupon",
+    "list_stripe_discounts",
+    "list_papers",
+    "read_paper",
+    "validate_dashboard_widgets",
+    "list_available_tools"
+  ]
+}

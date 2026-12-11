@@ -1,0 +1,89 @@
+# Self-host bundle: the app, Postgres 16 and, with `--profile tls`, Caddy for
+# HTTPS. Setup: docs/SELF_HOST.md. Reads selfhost/.env (from .env.example).
+
+name: query-new
+
+services:
+  db:
+    # Pinned by digest, like caddy below; Dependabot (docker-compose) bumps them.
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: querynew
+      POSTGRES_DB: querynew
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in selfhost/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No host port: only the app reaches the database.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U querynew -d querynew"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: runner
+    image: query-new:selfhost
+    restart: unless-stopped
+    command: ["sh", "scripts/selfhost-entrypoint.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    # The whole .env reaches the app, so env-only settings (env: secret refs,
+    # fallbacks) can be added there without editing this file.
+    env_file: .env
+    environment:
+      APP_URL: ${APP_URL:?set APP_URL in selfhost/.env}
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in selfhost/.env}
+      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:?set ENCRYPTION_SECRET in selfhost/.env}
+      # Same interpolated value Postgres gets (db above); env_file alone would pass
+      # the raw .env value, which differs when the variable is set in the shell.
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in selfhost/.env}
+      # next-auth v5 rewrites every auth request's origin to AUTH_URL, so
+      # callback and redirect URLs follow APP_URL rather than a client-sent Host.
+      AUTH_URL: ${APP_URL}
+      AUTH_TRUST_HOST: "true"
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      DATABASE_USER: querynew
+      DATABASE_NAME: querynew
+      DATABASE_SSL: "false"
+    # Keep APP_BIND on loopback unless a proxy overwrites Host, X-Forwarded-*
+    # and any AUTH_TRUSTED_HEADER on every request (docs/SELF_HOST.md).
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health?probe=ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # Covers migrations on first start.
+      start_period: 120s
+
+  caddy:
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    profiles: [tls]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      APP_URL: ${APP_URL}
+      # The Caddyfile drops this header from every request.
+      AUTH_TRUSTED_HEADER: ${AUTH_TRUSTED_HEADER:-X-Auth-Request-Email}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

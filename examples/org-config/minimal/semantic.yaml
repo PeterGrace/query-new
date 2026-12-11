@@ -1,0 +1,49 @@
+# Fictional example org. Field reference: docs/ORG_CONFIG.md
+cubes:
+  - name: ANALYTICS.FINANCE.CUBE_REVENUE_DAILY
+    description: One row per account per day.
+    requiredFilters:
+      - column: REVENUE_SOURCE
+        values: [stripe]
+    inputTables: [fact_account_revenue_daily]
+    snapshotFlags:
+      - column: IS_MONTH_END
+        description: Month-by-month trends of level metrics.
+      - column: IS_LATEST_IN_MONTH
+        description: The current value of a level metric.
+
+metrics:
+  - name: METRIC_MRR
+    kind: level
+  - name: METRIC_NEW_MRR
+    kind: flow
+  - name: METRIC_TOTAL_ARR
+    kind: level
+    description: ARR including usage overage.
+    composite:
+      of: [METRIC_ARR, METRIC_OVERAGE_ARR]
+      rule: METRIC_ARR + COALESCE(METRIC_OVERAGE_ARR, 0)
+
+routingRules:
+  - when: closed books, GL, locked month
+    prefer: ANALYTICS.FINANCE.FACT_CLOSED_MRR_MONTHLY
+    avoid: [ANALYTICS.FINANCE.CUBE_REVENUE_DAILY]
+
+retiredTables:
+  - name: fact_mrr_legacy
+    replacement: ANALYTICS.FINANCE.CUBE_REVENUE_DAILY
+
+referenceQueries:
+  - question: What is current MRR?
+    sql: |
+      SELECT METRIC_MRR AS mrr
+      FROM SEMANTIC_VIEW(ANALYTICS.FINANCE.CUBE_REVENUE_DAILY
+        DIMENSIONS DIM_DATE
+        METRICS METRIC_MRR
+        WHERE REVENUE_SOURCE = 'stripe' AND IS_LATEST_IN_MONTH)
+      ORDER BY DIM_DATE DESC
+      LIMIT 1
+
+glossary:
+  - term: Load
+    definition: One shipment booked by a customer, from pickup to delivery.

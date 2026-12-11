@@ -1,0 +1,44 @@
+# The merge queue's required `build` check (DAT-1735): the Docker image builds.
+# Nothing is pushed, and no registry, cloud credentials or environment are
+# involved: a deployment builds and publishes its own image from this repo.
+name: build
+
+on:
+  push:
+    branches: [main]
+  # No paths filter: `build` is a required check, and a path-filtered workflow
+  # never reports it, which would block the PRs it skips.
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+# A PR's newer push cancels its older build; every other run gets its own group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # next build inside the image needs a 16 GB runner. On a public repo the
+    # standard runner has 16 GB, so PRs (forks included) use it rather than the
+    # billed larger runner; a private repo's has 7 GB, so there every event keeps
+    # ubuntu-latest-m. Forks have no ubuntu-latest-m, so their pushes stay standard.
+    runs-on: ${{ (github.event.repository.private || (github.event_name != 'pull_request' && github.repository_owner == 'stackblitz')) && 'ubuntu-latest-m' || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Validate migration history
+        run: node scripts/migrate.mjs --check
+
+      - name: Build the Docker image
+        run: docker build .

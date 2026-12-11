@@ -1,0 +1,1 @@
+ALTER TABLE "app"."organizations" ADD COLUMN "demo_pack" text;

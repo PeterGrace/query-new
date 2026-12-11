@@ -1,0 +1,11 @@
+# Acme Freight demo org: roles.yaml
+#
+# Its first owner and admin, in the format of any pack's roles.yaml.
+# Added when src/lib/orgs/demo-orgs.ts creates the org, and again only while the
+# org has no owner at all, so changes made in the app stay. The owner invites
+# everyone else from Settings → Admin → Users; they accept in the org switcher.
+
+owners:
+  - owner@example.com
+admins:
+  - admin@example.com

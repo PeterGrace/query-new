@@ -1,0 +1,142 @@
+import { z } from 'zod';
+import { safeFetchText } from './safe-fetch';
+import { userAgent } from '@/lib/org-config/branding';
+import { getBranding } from '@/lib/org-config/get-branding';
+
+export const fetchUrlSchema = z.object({
+  url: z.string().describe('URL to fetch'),
+  extract: z
+    .enum(['text', 'links', 'emails'])
+    .optional()
+    .default('text')
+    .describe(
+      'What to extract: text (clean readable text), links (all hrefs), emails (email addresses found on page)',
+    ),
+});
+
+export const webTools = [
+  {
+    name: 'fetch_url',
+    description:
+      'Fetch a webpage server-side and extract its content. Use extract="emails" to pull all email addresses and domains from the page. Use extract="text" for general content. Use extract="links" to get all links.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        url: {
+          type: 'string',
+          description: 'The URL to fetch',
+        },
+        extract: {
+          type: 'string',
+          enum: ['text', 'links', 'emails'],
+          description: 'What to extract from the page (default: text)',
+        },
+      },
+      required: ['url'],
+    },
+  },
+];
+
+const EMAIL_REGEX = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
+const MAX_TEXT_CHARS = 40_000;
+
+export async function executeFetchUrl(
+  args: z.infer<typeof fetchUrlSchema>,
+  orgId: string,
+): Promise<{ type: 'data'; data: unknown } | { type: 'error'; error: string }> {
+  let url = args.url.trim();
+  // Default bare hosts to https, but keep an explicit scheme so a non-web one
+  // (file:, gopher:) is refused rather than rewritten into an https URL.
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
+    url = `https://${url}`;
+  }
+
+  let html: string;
+  try {
+    const page = await safeFetchText(url, {
+      headers: {
+        'User-Agent': userAgent(await getBranding(orgId)),
+        Accept: 'text/html,application/xhtml+xml,*/*',
+      },
+      timeoutMs: 15_000,
+    });
+
+    if (page.status < 200 || page.status >= 300) {
+      return { type: 'error', error: `HTTP ${page.status} fetching ${url}` };
+    }
+
+    const contentType = page.contentType;
+    if (!contentType.includes('text') && !contentType.includes('html')) {
+      return {
+        type: 'error',
+        error: `Non-text response (${contentType}) — only HTML/text pages are supported`,
+      };
+    }
+
+    html = page.body;
+  } catch (err) {
+    return {
+      type: 'error',
+      error: `Failed to fetch ${url}: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+
+  if (args.extract === 'emails') {
+    const allEmails = [...new Set(html.match(EMAIL_REGEX) ?? [])];
+    // Filter out common false positives (image files, etc.)
+    const filtered = allEmails.filter(
+      (e) => !e.match(/\.(png|jpg|jpeg|gif|svg|webp|css|js)$/i),
+    );
+    const domains = [...new Set(filtered.map((e) => e.split('@')[1].toLowerCase()))];
+    return {
+      type: 'data',
+      data: {
+        url,
+        emails: filtered,
+        domains,
+        email_count: filtered.length,
+        domain_count: domains.length,
+      },
+    };
+  }
+
+  if (args.extract === 'links') {
+    const hrefMatches = html.matchAll(/href=["']([^"']+)["']/gi);
+    const links: string[] = [];
+    for (const match of hrefMatches) {
+      const href = match[1];
+      if (href.startsWith('http')) {
+        links.push(href);
+      } else if (href.startsWith('/')) {
+        try {
+          links.push(new URL(href, url).toString());
+        } catch {
+          // skip malformed
+        }
+      }
+    }
+    const unique = [...new Set(links)].slice(0, 200);
+    return { type: 'data', data: { url, links: unique, count: unique.length } };
+  }
+
+  // Default: clean text
+  const text = html
+    // Remove script and style blocks entirely
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    // Strip remaining tags
+    .replace(/<[^>]+>/g, ' ')
+    // Decode common HTML entities
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    // Collapse whitespace
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_TEXT_CHARS);
+
+  return { type: 'data', data: { url, text, truncated: html.length > MAX_TEXT_CHARS } };
+}

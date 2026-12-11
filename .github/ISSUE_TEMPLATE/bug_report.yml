@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in query.new doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security vulnerabilities go through [private reporting](https://github.com/stackblitz/query-new/security/advisories/new), not here.
+        Remove secrets, credentials and company data from anything you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0 or a commit SHA
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: How you run query.new
+      options:
+        - Docker Compose (self-host)
+        - Local development (npm run dev)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: warehouse
+    attributes:
+      label: Warehouse and LLM provider
+      placeholder: e.g. Snowflake, Anthropic
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant server or browser console output.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: I removed secrets and company data from this report.
+          required: true

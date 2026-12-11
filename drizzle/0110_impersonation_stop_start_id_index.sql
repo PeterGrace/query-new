@@ -1,0 +1,23 @@
+-- migrate:per-statement
+-- audit_events' impersonation.stop rows by metadata->>'startId' (DAT-1839):
+-- impersonationStopped asks it for every impersonated request (cached 30 s
+-- per start, DAT-1823) and every impersonation stream recheck (DAT-1799).
+-- idx_audit_events_org_action_created only narrows it to the org's stop rows,
+-- one per impersonation the org ever ran, all of them read. Partial: only stop
+-- rows carry a startId the lookup asks for, and they are a sliver of the table.
+-- Not led by org_id, unlike the 0067 indexes: startId is a random UUID that
+-- picks one row on its own, and the lookup still filters org_id.
+--
+-- Under DB_RLS=enforce the planner cannot use it: ->> (jsonb_object_field_text)
+-- is not leakproof, so it may not run ahead of the org_isolation policy as an
+-- index condition. The lookup then falls back to
+-- idx_audit_events_org_action_created and filters the stop rows of the org,
+-- the pre-index behaviour, bounded by the impersonations that org ran. A
+-- generated startId column would fix that but rewrites audit_events: left to
+-- decide with DAT-1716 (turning RLS on).
+--
+-- CONCURRENTLY, so building it never blocks reads or writes: the migrator
+-- runs this statement outside a transaction and drops an INVALID leftover
+-- from an interrupted build before retrying (scripts/migrate.mjs).
+-- Idempotent: IF NOT EXISTS.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "idx_audit_events_stop_start_id" ON "app"."audit_events" USING btree (("metadata"->>'startId')) WHERE "action" = 'impersonation.stop';

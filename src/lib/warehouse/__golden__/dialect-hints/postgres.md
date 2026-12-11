@@ -1,0 +1,12 @@
+**PostgreSQL dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= CURRENT_DATE - INTERVAL '30 day' AND d < CURRENT_DATE`; this month `d >= DATE_TRUNC('month', CURRENT_DATE) AND d < CURRENT_DATE`; last month `d >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 month' AND d < DATE_TRUNC('month', CURRENT_DATE)`
+- Truncation: `DATE_TRUNC('month', d)` (a timestamp: add `::date` for a date)
+- Casts: `x::date`, `x::numeric`, `CAST(x AS integer)`; there is no TRY_CAST, so a bad value fails the query
+- String matching: `ILIKE '%x%'` (case-insensitive), `~*` for a regex; `LIKE` is case-sensitive
+- Names: unquoted names fold to lower case; `"Name"` keeps its case and must then always be quoted
+- Row limits: `LIMIT n` or `FETCH FIRST n ROWS ONLY`
+- Latest row per key: no QUALIFY: filter `ROW_NUMBER() OVER (...)` in a subquery, or use `DISTINCT ON (k) ... ORDER BY k, d DESC`
+- JSON: `payload->>'field'` (text), `payload->'a'->>'b'`, `payload #>> '{a,b}'`
+- Arrays: `unnest(arr)`, `x = ANY(arr)`, `cardinality(arr)`
+- Dashboard range: `d BETWEEN :range_start AND :range_end`
+- Watch out: integer / integer truncates: cast one side to `numeric`; conditional aggregates: `COUNT(*) FILTER (WHERE ...)`; a date minus an interval is a timestamp

@@ -1,0 +1,96 @@
+# Fictional example org. Field reference: docs/ORG_CONFIG.md
+org:
+  id: acme-freight
+  displayName: Acme Freight
+  allowedEmailDomains: [acmefreight.com]
+  appUrl: https://insights.acmefreight.com
+  starterQuestions:
+    - What was net revenue retention last quarter by plan tier?
+    - Which accounts shipped the most loads last month?
+  settings:
+    sessionsDefaultVisibility: org
+
+auth:
+  providers:
+    - type: oidc
+      name: Okta
+      issuer: https://acmefreight.okta.com
+      clientId: 0oa1example
+      clientSecretRef: secret:okta-client-secret
+
+branding:
+  productName: Acme Insights
+  logoUrl: https://cdn.acme.com/logo.svg
+  theme:
+    light:
+      primary: "#0B5FFF"
+
+# One entry per database, of any supported engine. Exactly one is the default.
+connections:
+  analytics:
+    type: snowflake
+    label: Analytics warehouse
+    description: Finance, operations and growth marts. Use it for revenue, loads and customer history.
+    default: true
+    account: acme-xy12345
+    username: SVC_ACME_INSIGHTS
+    warehouse: ANALYTICS_WH
+    database: ANALYTICS
+    schema: CORE
+    role: INSIGHTS_READONLY
+    auth:
+      mode: keypair
+      secretRef: secret:snowflake-private-key
+    runAs: service
+  dispatch_db:
+    type: postgres
+    label: Dispatch database
+    description: The dispatch app's live tables. Use it for loads in transit right now.
+    host: dispatch-db.example.com
+    database: dispatch
+    user: insights_reader
+    schemas: [public]
+    auth:
+      mode: password
+      secretRef: secret:dispatch-db-password
+
+catalog:
+  answerSurface:
+    database: ANALYTICS
+    defaultSchema: CORE
+    schemas: [CORE, FINANCE, OPS, GROWTH]
+  dbtOnlyLayers: [stg_, int_]
+  excludeSchemas: [INFORMATION_SCHEMA, SCRATCH, SNAPSHOTS]
+  excludeSchemaPrefixes: [DBT_]
+  calendarTable: ANALYTICS.CORE.DIM_DATE
+
+doctrine:
+  defaultWindowDays: 28
+
+llm:
+  provider: anthropic
+  apiKeyRef: env:ANTHROPIC_API_KEY
+  models:
+    - id: claude-opus-5-5
+      label: Opus 5.5
+  defaultModel: claude-opus-5-5
+  fastModel: claude-haiku-5-5
+
+integrations:
+  dbt:
+    repo: acme-freight/analytics-dbt
+    root: transform/
+    metricsDocPath: transform/docs/metrics.md
+    tokenRef: env:GITHUB_TOKEN
+  linear:
+    apiKeyRef: env:LINEAR_API_KEY
+    allowedTeamKeys: [DATA, ENG]
+    enableDataRequests: true
+    requestTeamKey: DATA
+    requestLabel: data-request
+  sentry:
+    tokenRef: env:SENTRY_TOKEN
+    orgSlug: acme-freight
+    projectHints: [dispatch-api, carrier-portal]
+  front:
+    enabled: false

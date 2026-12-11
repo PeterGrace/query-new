@@ -1,0 +1,238 @@
+# Example Co: the neutral fixture pack's semantic.yaml.
+#
+# Invented tables, metrics and wording. It exercises every semantic.yaml
+# feature (a primary and a preferred cube, composite metrics with a widget
+# check, month-to-date metrics, closed-book routing, rules that share one
+# `when`, retired tables, prompt-only guidance), so generic tests of the
+# prompts and the dashboard lint have something to read.
+
+cubes:
+  - name: EXAMPLE_MARTS.MARTS.CUBE_ACCOUNTS_DAILY
+    description: >-
+      Recurring revenue (ARR and MRR), active and churned accounts and the MRR
+      bridge, sliced by plan or region. One row per calendar day since launch.
+    primary: true
+    requiredFilters:
+      - column: DIM_SOURCE
+        values: [billing]
+    inputTables:
+      - fact_account_metrics_daily
+      - fact_invoice_lines_daily
+      - int_workspace_activity_daily
+    snapshotFlags:
+      - column: DIM_IS_MONTH_LATEST
+        selects: latest-day-of-month
+        description: TRUE on each month's newest loaded day, which for the running month is yesterday. Keeps one row a month; use it for a single month or for today's value.
+        examples:
+          monthEnds: ['2026-01-31', '2026-02-28']
+          latestDay: '2026-03-17'
+      - column: DIM_IS_MONTH_END
+        selects: month-end
+        description: TRUE only on the last calendar day of a month, so a monthly trend stops at the last closed month.
+    dimensions:
+      - name: DIM_DATE
+      - name: DIM_PLAN
+        values: [Starter, Growth, Enterprise]
+        valuesNote: Each of the three plans carries revenue in the cube.
+      - name: DIM_ACCOUNT_ID
+      - name: DIM_SOURCE
+      - name: DIM_IS_MONTH_LATEST
+        description: a single day per month, for a point-in-time value
+      - name: DIM_IS_MONTH_END
+        description: calendar month-ends, for a month-by-month series
+      - name: DIM_ACQUISITION_TYPE
+        description: direct / trial_upgrade / NULL
+        docPointer: see the conversion-rules section
+    snapshotFlagPrefix: DIM_IS_
+    flowExamples: [METRIC_NEW_MRR, METRIC_CHURNED_MRR, METRIC_NEW_ACCOUNT_COUNT]
+    incompleteDay:
+      nearZeroMetrics: [METRIC_NEW_MRR, METRIC_CHURNED_MRR]
+      nearZeroExample: single-digit dollars where a full day shows four figures
+      nullMetrics: [METRIC_ADDON_ARR]
+    scopeNote: 'Direct-only new business and trial upgrades come from the cube too: METRIC_NET_NEW_MRR and METRIC_TRIAL_CONVERSION_MRR.'
+    scopeNoteDocPointer: as the conversion-rules section defines them
+    metricChoices:
+      - topic: ARR
+        metrics: [METRIC_ARR]
+      - topic: MRR
+        metrics: [METRIC_MRR]
+      - topic: Account counts
+        metrics: [METRIC_ACCOUNT_COUNT, METRIC_ACTIVE_ACCOUNT_COUNT]
+      - topic: Churn
+        metrics: [METRIC_CHURNED_ACCOUNT_COUNT, METRIC_MRR_CHURN_RATE]
+      - topic: New business
+        metrics: [METRIC_NEW_ACCOUNT_COUNT, METRIC_NEW_MRR]
+        note: every new account, direct or from a trial
+        docPointer: 'direct-only figures are in the conversion-rules section'
+    notes:
+      - "**Net revenue retention** is computed per account inside this cube; read it from here rather than rebuilding it out of expansion, contraction and churn."
+    unflaggedFlows:
+      label: Direct-new and trial-upgrade metrics
+      metrics: [METRIC_NET_NEW_MRR, METRIC_TRIAL_CONVERSION_MRR]
+  - name: EXAMPLE_MARTS.METRICS.CUBE_KPI_DAILY
+    description: The signed-off KPI set. When it has the metric, read it here before any other table.
+    preferred: true
+    baseTable: EXAMPLE_MARTS.METRICS.KPI_VALUES
+    usage:
+      summary: "`EXAMPLE_MARTS.METRICS.KPI_VALUES` holds one agreed definition per KPI in long format; pick rows out with filters. Query it through `EXAMPLE_MARTS.METRICS.CUBE_KPI_DAILY` where you can."
+      rules:
+        - "**Pick a single slice.** Set `slice` (cube: `DIM_SLICE`) to one value, `'all'` for the headline number."
+        - "**Rates are ratios of sums.** Roll a rate up as `SUM(rate_numerator) / NULLIF(SUM(rate_denominator), 0)`; an `AVG(value)` is wrong."
+
+metrics:
+  - name: METRIC_MRR
+    kind: level
+    description: Monthly subscription revenue without add-ons. The figure to report is the composite.
+    composite:
+      of: [METRIC_MRR, METRIC_ADDON_MRR]
+      rule: METRIC_MRR + COALESCE(METRIC_ADDON_MRR, 0), taken from one row (one date, one grouping, one SEMANTIC_VIEW call)
+  - name: METRIC_ARR
+    kind: level
+    description: Annualised subscription revenue without add-ons. The figure to report is the composite, unless the question is about subscriptions alone.
+    composite:
+      of: [METRIC_ARR, METRIC_ADDON_ARR]
+      rule: METRIC_ARR + COALESCE(METRIC_ADDON_ARR, 0), taken from one row (one date, one grouping, one SEMANTIC_VIEW call)
+      widgetCheck:
+        label: ARR missing add-ons
+        message: This ARR leaves add-ons out. Add METRIC_ADDON_ARR for total ARR; if the user wanted subscriptions only, put that in the title.
+  - name: METRIC_ACTIVE_ACCOUNT_COUNT
+    kind: level
+  - name: METRIC_ACCOUNT_COUNT
+    kind: level
+  - name: METRIC_NEW_ACCOUNT_COUNT
+    kind: flow
+  - name: METRIC_CHURNED_ACCOUNT_COUNT
+  - name: METRIC_MRR_CHURN_RATE
+  - name: METRIC_NEW_MRR
+    kind: flow
+    description: New MRR from every source. Direct-only new business is METRIC_NET_NEW_MRR.
+  - name: METRIC_NET_NEW_MRR
+    kind: flow
+  - name: METRIC_TRIAL_CONVERSION_MRR
+    kind: flow
+  - name: METRIC_CHURNED_MRR
+    kind: flow
+  - name: METRIC_ADDON_MRR
+  - name: METRIC_ADDON_ARR
+    description: Add-on revenue so far this month, times 12, so it starts low each month. NULL on a day without add-on sales.
+    monthToDate: true
+
+routingRules:
+  - when: Revenue totals and month-end revenue by region or plan
+    prefer: EXAMPLE_MARTS.MARTS.CUBE_ACCOUNTS_DAILY
+    avoid: [EXAMPLE_MARTS.MARTS.dim_accounts]
+    dimensions: [DIM_REGION, DIM_PLAN]
+    metrics: [METRIC_MRR, METRIC_ARR]
+    note: "`dim_accounts.mrr` is a per-account attribute; summing it does not give the reported total."
+  - when: Any KPI that CUBE_KPI_DAILY carries
+    prefer: EXAMPLE_MARTS.METRICS.CUBE_KPI_DAILY
+  - when: A metric that belongs to a cube
+    prefer: the cube that owns it (look it up with list_tables)
+    avoid:
+      - fact_account_metrics_daily
+      - fact_invoice_lines_daily
+      - int_workspace_activity_daily
+  - when: Direct-new or trial-upgrade MRR
+    prefer: EXAMPLE_MARTS.MARTS.CUBE_ACCOUNTS_DAILY (METRIC_NET_NEW_MRR, METRIC_TRIAL_CONVERSION_MRR)
+    avoid: [ledger_net_new_monthly]
+  - when: "The **MRR bridge** (new, expansion, contraction, churn) as finance closed it each month"
+    prefer: EXAMPLE_MARTS.FINANCE.ledger_mrr_movement_monthly
+    avoid: [EXAMPLE_MARTS.MARTS.CUBE_ACCOUNTS_DAILY]
+    closedBook: true
+    note: new business from every source, all plans
+    docPointer: the conversion-rules section covers direct-only new business
+  - when: "Add-on **revenue recognition** as booked by finance, by month or day"
+    prefer: EXAMPLE_MARTS.FINANCE.ledger_addon_recognition_monthly
+    avoid: [EXAMPLE_MARTS.MARTS.CUBE_ACCOUNTS_DAILY]
+    closedBook: true
+  - when: "Add-on **revenue recognition** as booked by finance, by month or day"
+    prefer: EXAMPLE_MARTS.FINANCE.ledger_addon_usage_monthly
+    avoid: [EXAMPLE_MARTS.MARTS.CUBE_ACCOUNTS_DAILY]
+    closedBook: true
+  - when: "Add-on **revenue recognition** as booked by finance, by month or day"
+    prefer: EXAMPLE_MARTS.FINANCE.ledger_addon_usage_daily
+    avoid: [EXAMPLE_MARTS.MARTS.CUBE_ACCOUNTS_DAILY]
+    closedBook: true
+  - when: weekly or monthly active workspaces
+    prefer: fact_feature_usage_daily
+    avoid: [INT_WORKSPACE_ACTIVITY_DAILY]
+    note: one row per workspace and day it used a feature
+
+retiredTables:
+  - name: ledger_net_new_monthly
+    replacement: METRIC_NET_NEW_MRR and METRIC_TRIAL_CONVERSION_MRR on the accounts cube
+
+referenceQueries:
+  - question: Day-by-day revenue (recent days, short trends)
+    sql: |-
+      SELECT
+        "DIM_DATE",
+        SUM("METRIC_ARR") AS subscription_arr,
+        SUM("METRIC_ADDON_ARR") AS addon_arr,
+        SUM("METRIC_NEW_MRR") AS new_mrr
+      FROM (
+        SELECT * FROM SEMANTIC_VIEW(
+          CUBE_ACCOUNTS_DAILY
+          DIMENSIONS DIM_DATE
+          METRICS METRIC_ARR, METRIC_ADDON_ARR, METRIC_NEW_MRR
+          WHERE DIM_DATE >= '2026-03-09T00:00:00' AND DIM_DATE < '2026-03-17T00:00:00'
+            AND DIM_SOURCE IN ('billing')
+            -- no snapshot flag: a daily series needs every day
+        )
+      ) AS virtual_table
+      GROUP BY "DIM_DATE"
+      ORDER BY "DIM_DATE" DESC;
+  - question: Month-end revenue by plan (closed months)
+    sql: |-
+      SELECT
+        "DIM_DATE",
+        "DIM_PLAN",
+        SUM("METRIC_ARR") AS subscription_arr,
+        SUM("METRIC_ADDON_ARR") AS addon_arr
+      FROM (
+        SELECT * FROM SEMANTIC_VIEW(
+          CUBE_ACCOUNTS_DAILY
+          DIMENSIONS DIM_DATE, DIM_PLAN
+          METRICS METRIC_ARR, METRIC_ADDON_ARR
+          WHERE DIM_DATE >= '2025-03-01T00:00:00' AND DIM_DATE < '2026-03-01T00:00:00'
+            AND DIM_SOURCE IN ('billing')
+            AND DIM_IS_MONTH_END IN ('TRUE')
+        )
+      ) AS virtual_table
+      GROUP BY "DIM_DATE", "DIM_PLAN"
+      ORDER BY "DIM_DATE";
+
+glossary:
+  - term: Total ARR
+    definition: Subscription ARR plus add-on ARR (METRIC_ARR + COALESCE(METRIC_ADDON_ARR, 0)) on the same row. Leave add-ons out only when asked for subscriptions alone.
+  - term: Add-on
+    definition: A single extra purchase (seats or usage) on top of a plan. Part of ARR and MRR unless the question says otherwise.
+  - term: Closed-book
+    definition: Month-end figures in EXAMPLE_MARTS.FINANCE that finance froze at close; they never change afterwards.
+
+compositeGuidance:
+  heading: Add-ons Count Toward ARR and MRR
+  body: |-
+    **IMPORTANT**: Add-ons are single purchases, and ARR and MRR include them unless the user asks to leave them out.
+
+    - Total ARR = `METRIC_ARR` + `COALESCE(METRIC_ADDON_ARR, 0)`, both read from **one row**.
+    - **Do not add up figures from different dates or periods.**
+siblingTables:
+  - "`fact_invoices_daily` vs `_current` vs `_by_month`"
+productTables:
+  - name: fact_feature_usage_daily
+    description: "feature usage events per workspace"
+    shortDescription: "feature usage"
+  - name: dim_workspaces
+    description: workspace metadata
+    shortDescription: workspace data
+metricExamples: [seats]
+primaryCubeBreakdowns: [plan, acquisition type]
+otherCubeFamilies: [KPI reporting]
+metricsDocTopics:
+  - revenue (ARR, MRR)
+  - accounts
+  - subscriptions
+dashboardSourceNotes:
+  - >-
+    **Webinars live in the warehouse.** Build webinar widgets as `query` widgets on `example_marts.marketing.fact_webinars`; no tool serves them.

@@ -1,0 +1,19 @@
+# TLS in front of the app for the compose `tls` profile. The site address is
+# APP_URL, so the certificate is issued for that host.
+{$APP_URL} {
+	reverse_proxy app:3000 {
+		# Chat, run events and notifications are server-sent event streams.
+		flush_interval -1
+		# Caddy passes a client's X-Real-IP through; the app reads it first for
+		# the client IP (sign-in link rate limits), so set it to the real peer.
+		header_up X-Real-IP {remote_host}
+		# Caddy signs no one in, so a client-sent identity header must never reach
+		# the app: drop the trusted-header names the docs use and whichever one
+		# AUTH_TRUSTED_HEADER names (docs/SELF_HOST.md#reverse-proxy).
+		header_up -X-Auth-Request-Email
+		header_up -X-Auth-Request-User
+		header_up -X-Forwarded-Email
+		header_up -X-Forwarded-User
+		header_up -{$AUTH_TRUSTED_HEADER:X-Auth-Request-Email}
+	}
+}

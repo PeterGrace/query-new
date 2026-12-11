@@ -1,0 +1,362 @@
+{
+  "list_tables": {
+    "empty": "Listing available tables",
+    "none": "Listing available tables",
+    "full": "Listing available tables"
+  },
+  "describe_table": {
+    "empty": "Describing table",
+    "none": "Describing table",
+    "full": "Describing table MARTS.T"
+  },
+  "run_sql": {
+    "empty": "Running query ",
+    "none": "Running query ",
+    "full": "Running query SELECT x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x..."
+  },
+  "generate_chart": {
+    "empty": "Generating  chart",
+    "none": "Generating  chart",
+    "full": "Generating bar chart"
+  },
+  "execute_python": {
+    "empty": "Executing Python",
+    "none": "Executing Python",
+    "full": "Executing Python"
+  },
+  "get_dbt_file": {
+    "empty": "Reading dbt file",
+    "none": "Reading dbt file",
+    "full": "Reading dbt file models/a.sql"
+  },
+  "search_dbt_code": {
+    "empty": "Searching dbt code:",
+    "none": "Searching dbt code:",
+    "full": "Searching dbt code: arr"
+  },
+  "get_metrics_docs": {
+    "empty": "Running get_metrics_docs",
+    "none": "Running get_metrics_docs",
+    "full": "Running get_metrics_docs"
+  },
+  "get_model_lineage": {
+    "empty": "Tracing dbt lineage of",
+    "none": "Tracing dbt lineage of",
+    "full": "Tracing dbt lineage of"
+  },
+  "get_github_file": {
+    "empty": "Reading GitHub file",
+    "none": "Reading GitHub file",
+    "full": "Reading GitHub file models/a.sql"
+  },
+  "search_github_code": {
+    "empty": "Searching GitHub code:",
+    "none": "Searching GitHub code:",
+    "full": "Searching GitHub code: arr"
+  },
+  "review_analysis": {
+    "empty": "Reviewing analysis completeness",
+    "none": "Reviewing analysis completeness",
+    "full": "Reviewing analysis completeness"
+  },
+  "deep_research": {
+    "empty": "Exploring additional research directions",
+    "none": "Exploring additional research directions",
+    "full": "Exploring additional research directions"
+  },
+  "fetch_url": {
+    "empty": "Fetching URL",
+    "none": "Fetching URL",
+    "full": "Fetching https://example.com"
+  },
+  "query_example_db": {
+    "empty": "Running query_example_db",
+    "none": "Running query_example_db",
+    "full": "Running query_example_db"
+  },
+  "list_recent_conversations": {
+    "empty": "Listing recent Front conversations",
+    "none": "Listing recent Front conversations",
+    "full": "Listing recent Front conversations"
+  },
+  "get_conversation": {
+    "empty": "Fetching Front conversation",
+    "none": "Fetching Front conversation",
+    "full": "Fetching Front conversation cnv_1"
+  },
+  "get_conversation_messages": {
+    "empty": "Fetching messages for conversation",
+    "none": "Fetching messages for conversation",
+    "full": "Fetching messages for cnv_1"
+  },
+  "get_conversation_comments": {
+    "empty": "Fetching comments for conversation",
+    "none": "Fetching comments for conversation",
+    "full": "Fetching comments for cnv_1"
+  },
+  "get_contact_by_email": {
+    "empty": "Looking up Front contact",
+    "none": "Looking up Front contact",
+    "full": "Looking up Front contact a@example.com"
+  },
+  "list_teammates": {
+    "empty": "Listing Front teammates",
+    "none": "Listing Front teammates",
+    "full": "Listing Front teammates"
+  },
+  "mintlify_get_assistant_conversations": {
+    "empty": "Fetching Mintlify AI assistant conversations",
+    "none": "Fetching Mintlify AI assistant conversations",
+    "full": "Fetching Mintlify AI assistant conversations"
+  },
+  "mintlify_get_assistant_caller_stats": {
+    "empty": "Fetching Mintlify assistant caller stats",
+    "none": "Fetching Mintlify assistant caller stats",
+    "full": "Fetching Mintlify assistant caller stats"
+  },
+  "mintlify_get_page_views": {
+    "empty": "Fetching Mintlify page views",
+    "none": "Fetching Mintlify page views",
+    "full": "Fetching Mintlify page views"
+  },
+  "mintlify_get_unique_visitors": {
+    "empty": "Fetching Mintlify unique visitors",
+    "none": "Fetching Mintlify unique visitors",
+    "full": "Fetching Mintlify unique visitors"
+  },
+  "mintlify_get_search_queries": {
+    "empty": "Fetching Mintlify search queries",
+    "none": "Fetching Mintlify search queries",
+    "full": "Fetching Mintlify search queries"
+  },
+  "mintlify_get_feedback": {
+    "empty": "Fetching Mintlify feedback",
+    "none": "Fetching Mintlify feedback",
+    "full": "Fetching Mintlify feedback"
+  },
+  "mintlify_get_feedback_by_page": {
+    "empty": "Fetching Mintlify feedback by page",
+    "none": "Fetching Mintlify feedback by page",
+    "full": "Fetching Mintlify feedback by page"
+  },
+  "list_linear_issues": {
+    "empty": "Running list_linear_issues",
+    "none": "Running list_linear_issues",
+    "full": "Running list_linear_issues"
+  },
+  "list_linear_teams": {
+    "empty": "Running list_linear_teams",
+    "none": "Running list_linear_teams",
+    "full": "Running list_linear_teams"
+  },
+  "list_linear_projects": {
+    "empty": "Running list_linear_projects",
+    "none": "Running list_linear_projects",
+    "full": "Running list_linear_projects"
+  },
+  "create_data_team_request": {
+    "empty": "Running create_data_team_request",
+    "none": "Running create_data_team_request",
+    "full": "Running create_data_team_request"
+  },
+  "search_sentry": {
+    "empty": "Running search_sentry",
+    "none": "Running search_sentry",
+    "full": "Running search_sentry"
+  },
+  "list_incidents": {
+    "empty": "Running list_incidents",
+    "none": "Running list_incidents",
+    "full": "Running list_incidents"
+  },
+  "get_incident": {
+    "empty": "Running get_incident",
+    "none": "Running get_incident",
+    "full": "Running get_incident"
+  },
+  "get_incident_updates": {
+    "empty": "Running get_incident_updates",
+    "none": "Running get_incident_updates",
+    "full": "Running get_incident_updates"
+  },
+  "get_incident_stats": {
+    "empty": "Running get_incident_stats",
+    "none": "Running get_incident_stats",
+    "full": "Running get_incident_stats"
+  },
+  "list_stripe_coupons": {
+    "empty": "Listing Stripe coupons",
+    "none": "Listing Stripe coupons",
+    "full": "Listing Stripe coupons"
+  },
+  "get_stripe_coupon": {
+    "empty": "Fetching Stripe coupon",
+    "none": "Fetching Stripe coupon",
+    "full": "Fetching Stripe coupon"
+  },
+  "list_stripe_discounts": {
+    "empty": "Listing Stripe discounts",
+    "none": "Listing Stripe discounts",
+    "full": "Listing Stripe discounts"
+  },
+  "check_data_availability": {
+    "empty": "Running check_data_availability",
+    "none": "Running check_data_availability",
+    "full": "Running check_data_availability"
+  },
+  "read_paper": {
+    "empty": "Reading the paper",
+    "none": "Reading the paper",
+    "full": "Reading the paper"
+  },
+  "edit_paper": {
+    "empty": "Suggesting edits",
+    "none": "Suggesting edits",
+    "full": "Suggesting edits"
+  },
+  "save_chat_as_paper": {
+    "empty": "Turning this conversation into a paper",
+    "none": "Turning this conversation into a paper",
+    "full": "Turning this conversation into a paper"
+  },
+  "add_dashboard_widget": {
+    "empty": "Adding  widget:",
+    "none": "Adding  widget:",
+    "full": "Adding kpi widget: ARR"
+  },
+  "update_dashboard_widget": {
+    "empty": "Updating dashboard widget",
+    "none": "Updating dashboard widget",
+    "full": "Updating dashboard widget"
+  },
+  "remove_dashboard_widget": {
+    "empty": "Removing dashboard widget",
+    "none": "Removing dashboard widget",
+    "full": "Removing dashboard widget"
+  },
+  "validate_dashboard_widgets": {
+    "empty": "Validating dashboard widgets",
+    "none": "Validating dashboard widgets",
+    "full": "Validating dashboard widgets"
+  },
+  "set_dashboard_filters": {
+    "empty": "Running set_dashboard_filters",
+    "none": "Running set_dashboard_filters",
+    "full": "Running set_dashboard_filters"
+  },
+  "apply_certification_proposal": {
+    "empty": "Applying the reviewer's fix",
+    "none": "Applying the reviewer's fix",
+    "full": "Applying the reviewer's fix"
+  },
+  "submit_certification_review": {
+    "empty": "Submitting certification review",
+    "none": "Submitting certification review",
+    "full": "Submitting certification review"
+  },
+  "write_app_files": {
+    "empty": "Updating app files",
+    "none": "Updating app files",
+    "full": "Writing a.tsx, b.ts, c.css +1 more"
+  },
+  "read_app_files": {
+    "empty": "Reading app files",
+    "none": "Reading app files",
+    "full": "Reading app files"
+  },
+  "save_app_query": {
+    "empty": "Saving query",
+    "none": "Saving query",
+    "full": "Saving query Q1"
+  },
+  "delete_app_query": {
+    "empty": "Removing query",
+    "none": "Removing query",
+    "full": "Removing query Q1"
+  },
+  "create_workflow": {
+    "empty": "Creating workflow \"\"",
+    "none": "Creating workflow \"\"",
+    "full": "Creating workflow \"Q1\""
+  },
+  "update_workflow": {
+    "empty": "Updating workflow",
+    "none": "Updating workflow",
+    "full": "Updating workflow"
+  },
+  "list_available_tools": {
+    "empty": "Listing available tools",
+    "none": "Listing available tools",
+    "full": "Listing available tools"
+  },
+  "list_papers": {
+    "empty": "Looking through papers",
+    "none": "Looking through papers",
+    "full": "Looking through papers"
+  },
+  "create_paper": {
+    "empty": "Creating paper",
+    "none": "Creating paper",
+    "full": "Creating paper \"ARR\""
+  },
+  "insert_paper_block": {
+    "empty": "Adding a chart to the paper",
+    "none": "Adding a chart to the paper",
+    "full": "Adding a chart to the paper"
+  },
+  "comment_on_paper": {
+    "empty": "Commenting on the paper",
+    "none": "Commenting on the paper",
+    "full": "Commenting on the paper"
+  },
+  "memory": {
+    "empty": "Memory: accessing",
+    "none": "Memory: accessing",
+    "full": "Memory: view"
+  },
+  "ask_user": {
+    "empty": "Asking you a few questions",
+    "none": "Asking you a few questions",
+    "full": "Confirming the plan with you"
+  },
+  "create_scheduled_query": {
+    "empty": "Preparing alert",
+    "none": "Preparing alert",
+    "full": "Preparing alert Q1"
+  },
+  "propose_config_edit": {
+    "empty": "Proposing an edit to org config for admin review",
+    "none": "Proposing an edit to org config for admin review",
+    "full": "Proposing an edit to org config for admin review"
+  },
+  "create_plan": {
+    "empty": "Writing the plan",
+    "none": "Writing the plan",
+    "full": "Writing the plan"
+  },
+  "update_plan_step": {
+    "empty": "Updating the plan",
+    "none": "Updating the plan",
+    "full": "Starting step s2"
+  },
+  "revise_plan": {
+    "empty": "Revising the plan",
+    "none": "Revising the plan",
+    "full": "Revising the plan"
+  },
+  "spawn": {
+    "empty": "Sub-agent",
+    "none": "Sub-agent",
+    "full": "Sub-agent: Find the zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz..."
+  },
+  "get_contact_conversations": {
+    "empty": "Listing conversations for contact",
+    "none": "Listing conversations for contact",
+    "full": "Listing conversations for contact crd_1"
+  },
+  "not_a_tool": {
+    "empty": "Running not_a_tool",
+    "none": "Running not_a_tool",
+    "full": "Running not_a_tool"
+  }
+}

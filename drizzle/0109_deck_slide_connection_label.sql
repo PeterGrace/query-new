@@ -1,0 +1,11 @@
+-- A deck slide's query keeps the label of the connection it ran on (DAT-1657,
+-- DAT-1629 follow-up). Duplicate and version restore copy it with the query;
+-- a viewer's duplicate clears both.
+--
+-- Expand only: a nullable column older builds never read; their writes leave
+-- it null. No backfill: nothing recorded which connection a slide's query ran
+-- on. Version snapshots taken before this have no connection_label and
+-- restore with it null. RLS unchanged (same table).
+--
+-- Safe to re-run: IF NOT EXISTS.
+ALTER TABLE "app"."deck_slides" ADD COLUMN IF NOT EXISTS "connection_label" text;

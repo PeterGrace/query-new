@@ -1,0 +1,17 @@
+-- migrate:per-statement
+-- When a dashboard refresh last wrote a widget's rows (DAT-1891,
+-- src/lib/dashboards/refresh.ts saveConfig), bumped even when the rows came
+-- back identical, and left by layout and title writes, which bump only
+-- updated_at. A tab keys its refresh flags on it, so another viewer's refresh
+-- that returns the same rows clears them while a move keeps them.
+-- dashboard_widgets is written on every persisted refresh and read by every
+-- dashboard poll, so ADD COLUMN of a nullable column without a default: a
+-- catalog change only, no table rewrite; its brief ACCESS EXCLUSIVE lock is
+-- waited for under the per-statement lock_timeout and retried.
+--
+-- No backfill: null reads as no refresh since this column was added. Older
+-- builds sharing the database neither read nor write it; their refreshes
+-- still clear flags through the data fingerprint (DAT-1833).
+--
+-- Safe to re-run: IF NOT EXISTS.
+ALTER TABLE "app"."dashboard_widgets" ADD COLUMN IF NOT EXISTS "data_updated_at" timestamp with time zone;

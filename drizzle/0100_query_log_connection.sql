@@ -1,0 +1,26 @@
+-- migrate:per-statement
+-- Query history records the connection (DAT-1628, W.8): each
+-- warehouse_query_log row names the org connection its query ran on, the id
+-- resolved when it ran. W.11 (history's connection column and filter) and
+-- W.12 (usage per connection) read it.
+--
+-- The log is one of the largest tables, and written on every query:
+-- * ADD COLUMN of a nullable column without a default changes the catalog
+--   only, no table rewrite. Its ACCESS EXCLUSIVE lock is brief, waited for
+--   under the per-statement lock_timeout and retried.
+-- * The index is built CONCURRENTLY, so query logging never blocks on it.
+--
+-- No backfill: rows logged before this keep null ("before connections were
+-- recorded"). The migrator runs each statement in one transaction under a
+-- 120s statement_timeout, so it can't commit between batches, and one UPDATE
+-- of the whole log writes a new version of every row and of all its indexes
+-- (the new index rules out HOT updates). History is a record of where a query
+-- ran, and the latest org.yaml can't tell that for rows logged before its
+-- connections section was added or removed. The retention purge ages these
+-- rows out.
+--
+-- Safe to re-run: IF NOT EXISTS, and an INVALID index left by an interrupted
+-- build is dropped by the migrator before the retry.
+ALTER TABLE "app"."warehouse_query_log" ADD COLUMN IF NOT EXISTS "connection_id" text;
+--> statement-breakpoint
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "idx_warehouse_query_log_org_connection_created" ON "app"."warehouse_query_log" USING btree ("org_id","connection_id","created_at","id");

@@ -1,0 +1,35 @@
+# Query's icons are generated from design/icons/ (Python geometry) into
+# src/components/icons/. This fails a PR whose generated files don't match the
+# source, so nobody hand-edits an SVG and loses it on the next build.
+name: icons
+
+on:
+  pull_request:
+    paths:
+      - 'design/icons/**'
+      - 'src/components/icons/**'
+      - '.github/workflows/icons.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'design/icons/**'
+      - 'src/components/icons/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  generated-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r design/icons/requirements.txt
+      - name: Generated icon files match design/icons
+        run: python design/icons/build.py --check

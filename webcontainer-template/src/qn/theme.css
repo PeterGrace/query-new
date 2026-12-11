@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * query.new design tokens — copied from query.new's src/app/globals.css so a
+ * workflow app is visually indistinguishable from the host app. Channels only
+ * (L C H) so Tailwind opacity modifiers work: bg-primary/10, border-brand/30.
+ * The host sends its theme (light | dark | vibe); QnProvider sets the class.
+ */
+:root {
+  --background: 1 0 0;
+  --foreground: 0.15 0 0;
+  --card: 1 0 0;
+  --card-foreground: 0.15 0 0;
+  --primary: 0.15 0 0;
+  --primary-foreground: 0.98 0 0;
+  --secondary: 0.96 0 0;
+  --secondary-foreground: 0.15 0 0;
+  --muted: 0.96 0 0;
+  --muted-foreground: 0.45 0 0;
+  --accent: 0.96 0 0;
+  --accent-foreground: 0.15 0 0;
+  --border: 0.91 0 0;
+  --input: 0.91 0 0;
+  --ring: 0.7 0 0;
+  --chart-1: 0.55 0.15 265;
+  --chart-2: 0.6 0.12 185;
+  --chart-3: 0.55 0.12 160;
+  --chart-4: 0.65 0.14 85;
+  --chart-5: 0.6 0.15 30;
+  --danger: 0.55 0.2 25;
+  --success: 0.6 0.14 155;
+  --warning: 0.75 0.15 75;
+  --chart-6: 0.55 0.12 320;
+  /* The app accent is the host theme's primary, exactly as in query.new. */
+  --brand: 0.15 0 0;
+  --brand-foreground: 0.98 0 0;
+  color-scheme: light;
+}
+
+.dark {
+  --background: 0.1 0 0;
+  --foreground: 0.95 0 0;
+  --card: 0.14 0 0;
+  --card-foreground: 0.95 0 0;
+  --primary: 0.95 0 0;
+  --primary-foreground: 0.14 0 0;
+  --secondary: 0.2 0 0;
+  --secondary-foreground: 0.95 0 0;
+  --muted: 0.2 0 0;
+  --muted-foreground: 0.6 0 0;
+  --accent: 0.2 0 0;
+  --accent-foreground: 0.95 0 0;
+  /* query.new uses white at 10% / 12% over the dark background; solid equivalents here. */
+  --border: 0.2 0 0;
+  --input: 0.22 0 0;
+  --ring: 0.5 0 0;
+  --chart-1: 0.6 0.18 265;
+  --chart-2: 0.65 0.14 165;
+  --chart-3: 0.7 0.16 75;
+  --chart-4: 0.6 0.2 305;
+  --chart-5: 0.65 0.18 20;
+  --danger: 0.65 0.2 25;
+  --success: 0.7 0.14 155;
+  --warning: 0.8 0.14 80;
+  --chart-6: 0.65 0.15 330;
+  /* The app accent is the host theme's primary, exactly as in query.new. */
+  --brand: 0.95 0 0;
+  --brand-foreground: 0.14 0 0;
+  color-scheme: dark;
+}
+
+.vibe {
+  --background: 0.94 0.04 290;
+  --foreground: 0.25 0.12 280;
+  --card: 0.96 0.05 295;
+  --card-foreground: 0.25 0.12 280;
+  --primary: 0.5 0.25 280;
+  --primary-foreground: 0.98 0.02 55;
+  --secondary: 0.88 0.08 55;
+  --secondary-foreground: 0.3 0.1 280;
+  --muted: 0.9 0.06 290;
+  --muted-foreground: 0.45 0.1 280;
+  --accent: 0.85 0.12 50;
+  --accent-foreground: 0.3 0.1 280;
+  --border: 0.82 0.08 285;
+  --input: 0.92 0.05 290;
+  --ring: 0.55 0.2 280;
+  --chart-1: 0.55 0.25 280;
+  --chart-2: 0.7 0.2 45;
+  --chart-3: 0.5 0.22 310;
+  --chart-4: 0.72 0.18 35;
+  --chart-5: 0.45 0.2 260;
+  --danger: 0.55 0.22 25;
+  --success: 0.6 0.15 155;
+  --warning: 0.72 0.16 60;
+  --chart-6: 0.6 0.18 350;
+  /* The app accent is the host theme's primary, exactly as in query.new. */
+  --brand: 0.5 0.25 280;
+  --brand-foreground: 0.98 0.02 55;
+  color-scheme: light;
+}
+
+/*
+ * The colours Tailwind and the chart kit paint with: each channel token above,
+ * unless the host sends the org's override for it (branding.theme), which
+ * QnProvider sets inline on <html>. The channel tokens stay as they were for
+ * app code that reads them directly.
+ */
+:root {
+  --qn-background: oklch(var(--background));
+  --qn-foreground: oklch(var(--foreground));
+  --qn-card: oklch(var(--card));
+  --qn-card-foreground: oklch(var(--card-foreground));
+  --qn-primary: oklch(var(--primary));
+  --qn-primary-foreground: oklch(var(--primary-foreground));
+  --qn-secondary: oklch(var(--secondary));
+  --qn-secondary-foreground: oklch(var(--secondary-foreground));
+  --qn-muted: oklch(var(--muted));
+  --qn-muted-foreground: oklch(var(--muted-foreground));
+  --qn-accent: oklch(var(--accent));
+  --qn-accent-foreground: oklch(var(--accent-foreground));
+  --qn-border: oklch(var(--border));
+  --qn-input: oklch(var(--input));
+  --qn-ring: oklch(var(--ring));
+  --qn-chart-1: oklch(var(--chart-1));
+  --qn-chart-2: oklch(var(--chart-2));
+  --qn-chart-3: oklch(var(--chart-3));
+  --qn-chart-4: oklch(var(--chart-4));
+  --qn-chart-5: oklch(var(--chart-5));
+  --qn-chart-6: oklch(var(--chart-6));
+  --qn-danger: oklch(var(--danger));
+  --qn-success: oklch(var(--success));
+  --qn-warning: oklch(var(--warning));
+  --qn-brand: var(--qn-primary);
+  --qn-brand-foreground: var(--qn-primary-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .glass {
+    @apply bg-background/80 backdrop-blur;
+  }
+}

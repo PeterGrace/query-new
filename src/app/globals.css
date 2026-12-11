@@ -1,0 +1,485 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant vibe (&:is(.vibe *));
+
+/* The chat pane's width, for answer tables that outgrow the reading column
+   (DAT-1728). Registered as a length so `100cqw` resolves where it is set
+   (against the pane) and descendants inherit pixels, not the unit: they sit
+   in nearer containers that would read `cqw` against the column instead. */
+@property --chat-pane-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* `--font-app-sans` is set at runtime by CustomFontsProvider when a font
+     uploaded in Settings → Typography is chosen for body text; unset, the
+     org's branding.fontFamily (`--font-org-sans`, root layout) and then Geist
+     apply. Inlined into every `font-sans` utility and the preflight html
+     rule, so one custom property restyles the whole app. */
+  --font-sans: var(--font-app-sans, var(--font-org-sans, var(--font-geist-sans)));
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-input-focus: var(--input-focus);
+  --color-placeholder: var(--placeholder);
+  --color-icon: var(--icon);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-status-running: var(--status-running);
+  --color-status-waiting: var(--status-waiting);
+  --color-status-error: var(--status-error);
+  --color-status-unread: var(--status-unread);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-text: var(--primary-text);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  /* The composer's shape language, by role rather than size: fields and text
+     buttons, menus and popovers, cards and dialogs, then the composer card
+     itself (compact, and roomy at `@xl:`). Icon buttons are `rounded-full`. */
+  --radius-field: 0.625rem;
+  --radius-menu: 1rem;
+  --radius-surface: 1.25rem;
+  --radius-composer: 1.25rem;
+  --radius-composer-lg: 1.5rem;
+}
+
+@theme {
+  /* The one resting elevation for a bordered surface (cards, the composer).
+     Floating layers keep `shadow-md`/`shadow-lg`. */
+  --shadow-surface: 0 4px 14px rgb(0 0 0 / 0.08);
+  /* A running session's history bar (DAT-1417): a soft glow that breathes
+     around it, so the bar itself keeps its full colour and contrast. */
+  --animate-status-pulse: status-pulse 2s ease-in-out infinite;
+  @keyframes status-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--status-running) 0%, transparent); }
+    50% { box-shadow: 0 0 6px 1px color-mix(in oklch, var(--status-running) 55%, transparent); }
+  }
+}
+
+/* .light: the light defaults again, for an element inside .dark or .vibe (the
+   Branding settings' light preview). */
+:root,
+.light {
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.15 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0 0);
+  /* The brand colour: primary actions, the product mark. */
+  --primary: #4451f5;
+  --primary-foreground: oklch(1 0 0);
+  /* The brand colour as text (links, checks, mentions). */
+  --primary-text: var(--primary);
+  --secondary: oklch(0.96 0 0);
+  --secondary-foreground: oklch(0.15 0 0);
+  --muted: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.45 0 0);
+  --accent: oklch(0.96 0 0);
+  --accent-foreground: oklch(0.15 0 0);
+  --destructive: oklch(0.55 0.2 25);
+  --border: oklch(0.91 0 0);
+  /* Borders of fields and surfaces (the composer's #cfcfcf); --border stays
+     the lighter divider colour. */
+  --input: oklch(0.855 0 0);
+  --input-focus: oklch(0.8 0 0);
+  /* At least 4.5:1 on --background, --card and --sidebar: on search boxes the
+     placeholder is the only label (globals-contrast.test.ts). */
+  --placeholder: oklch(0.55 0 0);
+  /* Glyphs on quiet toolbar buttons. */
+  --icon: oklch(0.37 0 0);
+  --ring: oklch(0.7 0 0);
+  /* Professional muted chart colors */
+  --chart-1: oklch(0.55 0.15 265);
+  --chart-2: oklch(0.6 0.12 185);
+  --chart-3: oklch(0.55 0.12 160);
+  --chart-4: oklch(0.65 0.14 85);
+  --chart-5: oklch(0.6 0.15 30);
+  --sidebar: oklch(0.98 0 0);
+  --sidebar-foreground: oklch(0.15 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.96 0 0);
+  --sidebar-accent-foreground: oklch(0.15 0 0);
+  --sidebar-border: oklch(0.91 0 0);
+  --sidebar-ring: oklch(0.7 0 0);
+  /* History status bars (DAT-1417). Each is at least 3:1 against --sidebar
+     and the selected row (neutral-100), as non-text contrast needs. */
+  --status-running: oklch(0.56 0.15 150);
+  --status-waiting: oklch(0.62 0.135 75);
+  --status-error: var(--destructive);
+  --status-unread: oklch(0.55 0.19 255);
+}
+
+.dark {
+  --background: oklch(0.1 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.14 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.14 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: #4451f5;
+  --primary-foreground: oklch(1 0 0);
+  /* The brand fill is too dark for text here (3.6:1 on card); a tint of
+     it, so an org's own dark primary carries through, passes 4.5:1. */
+  --primary-text: color-mix(in oklch, var(--primary) 70%, white);
+  --secondary: oklch(0.2 0 0);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.2 0 0);
+  --muted-foreground: oklch(0.6 0 0);
+  --accent: oklch(0.2 0 0);
+  --accent-foreground: oklch(0.95 0 0);
+  --destructive: oklch(0.65 0.2 25);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(0.371 0 0);
+  --input-focus: oklch(0.439 0 0);
+  --placeholder: oklch(0.6 0 0);
+  --icon: oklch(0.87 0 0);
+  --ring: oklch(0.5 0 0);
+  /* Professional muted chart colors - dark mode */
+  --chart-1: oklch(0.6 0.18 265);
+  --chart-2: oklch(0.65 0.14 165);
+  --chart-3: oklch(0.7 0.16 75);
+  --chart-4: oklch(0.6 0.2 305);
+  --chart-5: oklch(0.65 0.18 20);
+  --sidebar: oklch(0.14 0 0);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.2 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.5 0 0);
+  /* At least 3:1 against --sidebar and the selected row (neutral-800). */
+  --status-running: oklch(0.72 0.17 150);
+  --status-waiting: oklch(0.82 0.16 85);
+  --status-error: var(--destructive);
+  --status-unread: oklch(0.68 0.15 250);
+}
+
+.vibe {
+  /* Vibrant lofi aesthetic - noticeable lavender background */
+  --background: oklch(0.94 0.04 290);
+  --foreground: oklch(0.25 0.12 280);
+  --card: oklch(0.96 0.05 295);
+  --card-foreground: oklch(0.25 0.12 280);
+  --popover: oklch(0.96 0.05 295);
+  --popover-foreground: oklch(0.25 0.12 280);
+  /* Rich purple primary */
+  --primary: oklch(0.5 0.25 280);
+  --primary-foreground: oklch(0.98 0.02 55);
+  --primary-text: var(--primary);
+  /* Warm peach/coral secondary */
+  --secondary: oklch(0.88 0.08 55);
+  --secondary-foreground: oklch(0.3 0.1 280);
+  --muted: oklch(0.9 0.06 290);
+  --muted-foreground: oklch(0.45 0.1 280);
+  /* Peachy orange accent */
+  --accent: oklch(0.85 0.12 50);
+  --accent-foreground: oklch(0.3 0.1 280);
+  --destructive: oklch(0.55 0.22 25);
+  --border: oklch(0.82 0.08 285);
+  --input: oklch(0.75 0.12 280);
+  --input-focus: oklch(0.6 0.2 280);
+  --placeholder: oklch(0.5 0.1 280);
+  --icon: oklch(0.5 0.15 280);
+  --ring: oklch(0.55 0.2 280);
+  /* Vibrant chart colors - alternating purples and oranges */
+  --chart-1: oklch(0.55 0.25 280);
+  --chart-2: oklch(0.7 0.2 45);
+  --chart-3: oklch(0.5 0.22 310);
+  --chart-4: oklch(0.72 0.18 35);
+  --chart-5: oklch(0.45 0.2 260);
+  /* Sidebar with gradient-like feel */
+  --sidebar: oklch(0.92 0.06 295);
+  --sidebar-foreground: oklch(0.25 0.12 280);
+  --sidebar-primary: oklch(0.5 0.25 280);
+  --sidebar-primary-foreground: oklch(0.98 0.02 55);
+  --sidebar-accent: oklch(0.85 0.12 50);
+  --sidebar-accent-foreground: oklch(0.3 0.1 280);
+  --sidebar-border: oklch(0.82 0.08 285);
+  --sidebar-ring: oklch(0.55 0.2 280);
+  /* At least 3:1 against the lavender --sidebar and the selected row. Hues
+     moved off the palette's purple: teal rather than grass green, a warm
+     amber beside the peach accent, a cerulean that doesn't read as primary. */
+  --status-running: oklch(0.52 0.12 170);
+  --status-waiting: oklch(0.58 0.13 68);
+  --status-error: var(--destructive);
+  --status-unread: oklch(0.5 0.16 245);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    /* iOS Safari otherwise inflates text in landscape on any block wider than
+       the viewport, which silently breaks otherwise-correct layouts. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    /* Inherited, so it covers every text node the app renders. This app's text
+       is full of tokens with no break opportunity — Snowflake identifiers like
+       ANALYTICS.MARTS.FCT_ORDER_EVENTS_DAILY_SNAPSHOT, signed URLs, long
+       emails — and a single one of those is wider than a phone's content
+       column, so it used to push the whole row sideways instead of wrapping.
+       `break-word` only breaks a word that can't fit on a line of its own, so
+       ordinary prose is unaffected, and it's inert inside `pre`/`nowrap`
+       elements, which keep their own overflow behaviour. */
+    overflow-wrap: break-word;
+    /* The app owns the full viewport and scrolls internally; without this a
+       stray wide child turns into document-level horizontal scroll, and
+       overscrolling a panel triggers pull-to-refresh mid-conversation. */
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+  /* Better focus styles */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+/* Custom scrollbar styling */
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted-foreground) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: var(--muted);
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
+  /* Scrolls without drawing a bar, for compact panels (the history list). */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  /* Keeps room for the bar on both sides whether it shows or not, so content
+     doesn't shift (or drift off-center) when a page grows long enough to scroll. */
+  .scrollbar-stable {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+
+/* Mobile form-control backstop.
+ *
+ * iOS Safari zooms the whole viewport whenever a focused control computes to
+ * less than 16px, and it never zooms back out. The `Input`/`Textarea`
+ * primitives already ship `text-base md:text-sm` for this reason, but any
+ * caller passing `text-sm`/`text-xs` wins the tailwind-merge conflict and
+ * silently reintroduces the bug — as do the raw `<input>`/`<select>` elements
+ * scattered through the settings and dashboard surfaces.
+ *
+ * This rule is deliberately unlayered: Tailwind's utilities live in
+ * `@layer utilities`, and unlayered declarations beat layered ones regardless
+ * of specificity, so this holds the floor no matter what a call site passes.
+ *
+ * `max(16px, 1rem)` rather than a bare `16px`, because an absolute size clamps
+ * in both directions: someone who has raised their browser font size gets body
+ * text at 21–24px while every form control stays pinned at 16px, a third
+ * smaller than its surroundings and unable to grow — a WCAG 1.4.4 (Resize Text)
+ * failure. `1rem` tracks the root size, and 16px is the iOS zoom threshold,
+ * which is in CSS px and doesn't move, so `max()` of the two is a floor that
+ * still scales.
+ *
+ * Known trade-off: at the default root size the two are equal, so a deliberate
+ * step-up is still flattened — an `Input` with `text-lg` renders at 16px rather
+ * than 18px below `md`.
+ *
+ * The query is the one Tailwind v4 emits for `max-md`, matching `md` (48rem) and
+ * `MOBILE_QUERY` in `src/lib/sidebar.ts`. A px query desyncs from both as soon
+ * as the root font size isn't 16px.
+ */
+@media not all and (min-width: 48rem) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/*
+ * Syntax colors for the app workbench (Code tab, build card, saved SQL) —
+ * highlight.js classes, scoped to `.qn-code`. Muted, GitHub-like hues that sit
+ * on the neutral theme; `.dark` and `.vibe` variants keep contrast.
+ */
+.qn-code { color: var(--foreground); }
+.qn-code .hljs-comment, .qn-code .hljs-quote { color: oklch(0.55 0 0); font-style: italic; }
+.qn-code .hljs-keyword, .qn-code .hljs-selector-tag, .qn-code .hljs-meta .hljs-keyword { color: oklch(0.5 0.2 20); }
+.qn-code .hljs-string, .qn-code .hljs-regexp, .qn-code .hljs-meta .hljs-string { color: oklch(0.45 0.13 255); }
+.qn-code .hljs-number, .qn-code .hljs-literal, .qn-code .hljs-variable.constant_ { color: oklch(0.5 0.14 250); }
+.qn-code .hljs-title, .qn-code .hljs-title.function_, .qn-code .hljs-title.class_ { color: oklch(0.45 0.16 300); }
+.qn-code .hljs-tag, .qn-code .hljs-name { color: oklch(0.45 0.14 150); }
+.qn-code .hljs-attr, .qn-code .hljs-attribute, .qn-code .hljs-property { color: oklch(0.5 0.12 250); }
+.qn-code .hljs-built_in, .qn-code .hljs-type, .qn-code .hljs-params { color: oklch(0.5 0.13 50); }
+.qn-code .hljs-operator, .qn-code .hljs-punctuation { color: oklch(0.45 0 0); }
+.qn-code .hljs-selector-class, .qn-code .hljs-selector-id { color: oklch(0.45 0.16 300); }
+
+.dark .qn-code .hljs-comment, .dark .qn-code .hljs-quote { color: oklch(0.6 0 0); }
+.dark .qn-code .hljs-keyword, .dark .qn-code .hljs-selector-tag, .dark .qn-code .hljs-meta .hljs-keyword { color: oklch(0.72 0.15 20); }
+.dark .qn-code .hljs-string, .dark .qn-code .hljs-regexp, .dark .qn-code .hljs-meta .hljs-string { color: oklch(0.8 0.09 240); }
+.dark .qn-code .hljs-number, .dark .qn-code .hljs-literal, .dark .qn-code .hljs-variable.constant_ { color: oklch(0.78 0.11 250); }
+.dark .qn-code .hljs-title, .dark .qn-code .hljs-title.function_, .dark .qn-code .hljs-title.class_ { color: oklch(0.78 0.12 300); }
+.dark .qn-code .hljs-tag, .dark .qn-code .hljs-name { color: oklch(0.78 0.14 150); }
+.dark .qn-code .hljs-attr, .dark .qn-code .hljs-attribute, .dark .qn-code .hljs-property { color: oklch(0.78 0.1 240); }
+.dark .qn-code .hljs-built_in, .dark .qn-code .hljs-type, .dark .qn-code .hljs-params { color: oklch(0.8 0.12 60); }
+.dark .qn-code .hljs-operator, .dark .qn-code .hljs-punctuation { color: oklch(0.72 0 0); }
+.dark .qn-code .hljs-selector-class, .dark .qn-code .hljs-selector-id { color: oklch(0.78 0.12 300); }
+
+.vibe .qn-code .hljs-keyword, .vibe .qn-code .hljs-selector-tag { color: oklch(0.5 0.22 330); }
+.vibe .qn-code .hljs-string, .vibe .qn-code .hljs-regexp { color: oklch(0.5 0.16 45); }
+.vibe .qn-code .hljs-title, .vibe .qn-code .hljs-title.function_, .vibe .qn-code .hljs-title.class_ { color: oklch(0.45 0.22 280); }
+
+/*
+ * Papers (src/components/paper): the document's typography, and the marks
+ * collaboration adds to it: other people's cursors, comment anchors and the
+ * agent's suggestions. Plain CSS, not utilities: ProseMirror renders the DOM.
+ */
+.paper-prose { font-size: 1rem; line-height: 1.7; color: var(--foreground); min-height: 40vh; }
+/* The document is the page: no focus ring around all of it. */
+.tiptap.paper-prose:focus, .tiptap.paper-prose:focus-visible { outline: none; box-shadow: none; }
+.paper-prose > * + * { margin-top: 0.6em; }
+.paper-prose h1 { font-size: 1.875rem; font-weight: 700; line-height: 1.25; margin-top: 1.6em; letter-spacing: -0.01em; }
+.paper-prose h2 { font-size: 1.4rem; font-weight: 650; line-height: 1.3; margin-top: 1.4em; }
+.paper-prose h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.35; margin-top: 1.2em; }
+.paper-prose ul { list-style: disc; padding-left: 1.5em; }
+.paper-prose ol { list-style: decimal; padding-left: 1.5em; }
+.paper-prose li > p { margin: 0.15em 0; }
+.paper-prose ul[data-type="taskList"] { list-style: none; padding-left: 0.25em; }
+.paper-prose ul[data-type="taskList"] li { display: flex; gap: 0.5em; align-items: flex-start; }
+.paper-prose ul[data-type="taskList"] li > label { margin-top: 0.3em; user-select: none; }
+.paper-prose ul[data-type="taskList"] li > div { flex: 1; }
+.paper-prose ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted-foreground); text-decoration: line-through; }
+.paper-prose ul[data-type="taskList"] input[type="checkbox"] { width: 1rem; height: 1rem; accent-color: var(--primary); }
+.paper-prose blockquote { border-left: 3px solid var(--border); padding-left: 1em; color: var(--muted-foreground); }
+.paper-prose a { color: var(--primary-text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.paper-prose code { font-family: var(--font-mono); font-size: 0.875em; background: var(--muted); border-radius: 0.3rem; padding: 0.1em 0.3em; }
+.paper-prose pre { font-family: var(--font-mono); font-size: 0.85rem; background: var(--muted); border-radius: 0.6rem; padding: 0.9em 1em; overflow-x: auto; }
+.paper-prose pre code { background: none; padding: 0; }
+.paper-prose hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
+.paper-prose mark { background: oklch(0.92 0.12 95); color: inherit; border-radius: 0.15rem; padding: 0 0.1em; }
+.dark .paper-prose mark { background: oklch(0.45 0.1 95); }
+.paper-prose table { width: 100%; border-collapse: collapse; font-size: 0.925rem; margin: 1em 0; }
+.paper-prose th, .paper-prose td { border: 1px solid var(--border); padding: 0.35em 0.6em; vertical-align: top; }
+.paper-prose th { background: var(--muted); font-weight: 600; text-align: left; }
+.paper-prose .selectedCell { background: color-mix(in oklch, var(--primary) 12%, transparent); }
+.paper-prose td p, .paper-prose th p { margin: 0; }
+.paper-prose td, .paper-prose th { font-variant-numeric: tabular-nums; }
+.paper-prose [data-align="right"] { text-align: right; }
+.paper-prose [data-align="center"] { text-align: center; }
+.paper-prose .tableWrapper { overflow-x: auto; margin: 1em 0; }
+.paper-prose .tableWrapper table { margin: 0; }
+.paper-prose .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--ring); pointer-events: none; }
+.paper-prose.resize-cursor { cursor: col-resize; }
+
+/* Toggles (<details>): a disclosure triangle, the summary, an indented body. */
+.paper-prose .paper-toggle { display: flex; gap: 0.25em; align-items: flex-start; }
+.paper-prose .paper-toggle > button { flex: none; width: 1.5em; height: 1.7em; display: flex; align-items: center; justify-content: center; border-radius: 0.25rem; color: var(--muted-foreground); cursor: pointer; }
+.paper-prose .paper-toggle > button:hover { background: var(--muted); }
+.paper-prose .paper-toggle > button::before { content: ''; border-style: solid; border-width: 0.3em 0 0.3em 0.5em; border-color: transparent transparent transparent currentColor; transition: transform 120ms; }
+.paper-prose .paper-toggle.is-open > button::before { transform: rotate(90deg); }
+.paper-prose .paper-toggle > div { flex: 1; min-width: 0; }
+.paper-prose .paper-toggle summary { display: block; list-style: none; font-weight: 500; }
+.paper-prose .paper-toggle summary::-webkit-details-marker { display: none; }
+.paper-prose .paper-toggle [data-type="detailsContent"] > * + * { margin-top: 0.6em; }
+.paper-prose .paper-toggle [data-type="detailsContent"] { margin-top: 0.3em; }
+
+/* Code blocks: lowlight's hljs classes, in the app's code palette. */
+.paper-prose pre.paper-code .hljs-comment, .paper-prose pre.paper-code .hljs-quote { color: oklch(0.55 0 0); font-style: italic; }
+.paper-prose pre.paper-code .hljs-keyword, .paper-prose pre.paper-code .hljs-selector-tag { color: oklch(0.5 0.2 20); }
+.paper-prose pre.paper-code .hljs-string, .paper-prose pre.paper-code .hljs-regexp { color: oklch(0.45 0.13 255); }
+.paper-prose pre.paper-code .hljs-number, .paper-prose pre.paper-code .hljs-literal { color: oklch(0.5 0.14 250); }
+.paper-prose pre.paper-code .hljs-title, .paper-prose pre.paper-code .hljs-built_in, .paper-prose pre.paper-code .hljs-type { color: oklch(0.45 0.16 300); }
+.dark .paper-prose pre.paper-code .hljs-comment, .dark .paper-prose pre.paper-code .hljs-quote { color: oklch(0.6 0 0); }
+.dark .paper-prose pre.paper-code .hljs-keyword, .dark .paper-prose pre.paper-code .hljs-selector-tag { color: oklch(0.72 0.15 20); }
+.dark .paper-prose pre.paper-code .hljs-string, .dark .paper-prose pre.paper-code .hljs-regexp { color: oklch(0.8 0.09 240); }
+.dark .paper-prose pre.paper-code .hljs-number, .dark .paper-prose pre.paper-code .hljs-literal { color: oklch(0.78 0.11 250); }
+.dark .paper-prose pre.paper-code .hljs-title, .dark .paper-prose pre.paper-code .hljs-built_in, .dark .paper-prose pre.paper-code .hljs-type { color: oklch(0.78 0.12 300); }
+
+/* Block colours (Notion's "Color" menu): text tint per block. */
+.paper-prose [data-color="gray"] { color: oklch(0.55 0 0); }
+.paper-prose [data-color="brown"] { color: oklch(0.5 0.06 50); }
+.paper-prose [data-color="orange"] { color: oklch(0.6 0.15 55); }
+.paper-prose [data-color="yellow"] { color: oklch(0.62 0.13 85); }
+.paper-prose [data-color="green"] { color: oklch(0.55 0.12 150); }
+.paper-prose [data-color="blue"] { color: oklch(0.52 0.14 250); }
+.paper-prose [data-color="purple"] { color: oklch(0.52 0.16 300); }
+.paper-prose [data-color="pink"] { color: oklch(0.58 0.16 350); }
+.paper-prose [data-color="red"] { color: oklch(0.55 0.19 25); }
+.paper-prose p.is-empty::before,
+.paper-prose h1.is-empty::before, .paper-prose h2.is-empty::before, .paper-prose h3.is-empty::before {
+  content: attr(data-placeholder); color: var(--placeholder, var(--muted-foreground)); opacity: 0.6; float: left; height: 0; pointer-events: none;
+}
+.paper-prose .ProseMirror-selectednode { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 0.5rem; }
+.paper-prose-sm { font-size: 0.925rem; }
+
+/* Comment anchors: a soft underline, stronger for the open thread (page.tsx). */
+.paper-comment { background: rgb(251 191 36 / 0.18); border-bottom: 2px solid rgb(245 158 11 / 0.7); cursor: pointer; }
+
+/* The agent's suggestions. */
+.paper-suggestion-insert { text-decoration: none; background: rgb(139 92 246 / 0.14); border-bottom: 2px solid rgb(139 92 246 / 0.7); cursor: pointer; }
+.paper-suggestion-delete { text-decoration: line-through; text-decoration-color: rgb(220 38 38 / 0.8); background: rgb(220 38 38 / 0.08); color: var(--muted-foreground); cursor: pointer; }
+.paper-block-suggestion-insert:not(.paper-data-block):not(.paper-image) { box-shadow: inset 3px 0 0 rgb(139 92 246 / 0.8); background: rgb(139 92 246 / 0.06); padding-left: 0.75rem; border-radius: 0.25rem; }
+.paper-block-suggestion-delete:not(.paper-data-block):not(.paper-image) { box-shadow: inset 3px 0 0 rgb(220 38 38 / 0.8); background: rgb(220 38 38 / 0.06); padding-left: 0.75rem; text-decoration: line-through; color: var(--muted-foreground); border-radius: 0.25rem; }
+
+/* Other people's cursors (CollaborationCaret). */
+.collaboration-carets__caret { position: relative; margin-left: -1px; margin-right: -1px; border-left: 1px solid; border-right: 1px solid; word-break: normal; pointer-events: none; }
+.collaboration-carets__label {
+  position: absolute; top: -1.35em; left: -1px; font-size: 0.7rem; font-weight: 600; line-height: 1; color: #fff;
+  padding: 0.2rem 0.35rem; border-radius: 0.3rem 0.3rem 0.3rem 0; white-space: nowrap; user-select: none; pointer-events: none;
+}
+.collaboration-carets__selection { mix-blend-mode: multiply; }
+.dark .collaboration-carets__selection { mix-blend-mode: screen; }
+
+.paper-drag-handle { transition: opacity 120ms; }

@@ -1,0 +1,1 @@
+ALTER TABLE "app"."workflows" ADD COLUMN IF NOT EXISTS "thumbnail" text;

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Security review of the commits being pushed. Installed by npm's prepare
+# script (core.hooksPath=.githooks); see CLAUDE.md.
+exec node scripts/security-audit-prepush.mjs "$@"

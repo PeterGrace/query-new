@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Apps get the viewer's email, query results and agent answers, so they must
+      not reach the network beyond their own origin (the WebContainer dev server).
+      'unsafe-inline' scripts/styles are for Vite dev: the React-refresh preamble
+      and HMR-injected <style> tags; Recharts sets inline styles. connect-src
+      'self' also covers Vite's same-host HMR websocket (CSP3).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <title>query.new app</title>
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+**MySQL dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND d < CURDATE()`; this month `d >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND d < CURDATE()`; last month `d >= DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH) AND d < DATE_FORMAT(CURDATE(), '%Y-%m-01')`
+- Truncation: no DATE_TRUNC: `DATE_FORMAT(d, '%Y-%m-01')` for the month, `DATE(ts)` for the day
+- Casts: `CAST(x AS DATE)`, `CAST(x AS SIGNED)`, `CAST(x AS DECIMAL(18,2))`; `IFNULL(x, 0)` for NULLs
+- String matching: `LIKE '%x%'` (case-insensitive under the default collation), `s REGEXP 're'`
+- Names: backticks quote a name; column names are case-insensitive, table names are case-sensitive on Linux; `"..."` is a string, not a name
+- Row limits: `LIMIT n`
+- Latest row per key: no QUALIFY: filter `ROW_NUMBER() OVER (...)` in a subquery (window functions and CTEs need MySQL 8)
+- JSON: `payload->>'$.a.b'`, `JSON_EXTRACT(payload, '$.a')`
+- Arrays: no array type: `JSON_TABLE(payload, '$[*]' COLUMNS (x VARCHAR(255) PATH '$'))` over a JSON array
+- Dashboard range: `d BETWEEN :range_start AND :range_end`
+- Watch out: ONLY_FULL_GROUP_BY: every selected column is grouped or aggregated; no FULL OUTER JOIN: UNION a LEFT and a RIGHT join

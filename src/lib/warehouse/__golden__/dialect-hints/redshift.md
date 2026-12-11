@@ -1,0 +1,12 @@
+**Amazon Redshift dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= DATEADD(day, -30, CURRENT_DATE) AND d < CURRENT_DATE`; this month `d >= DATE_TRUNC('month', CURRENT_DATE) AND d < CURRENT_DATE`; last month `d >= DATEADD(month, -1, DATE_TRUNC('month', CURRENT_DATE)) AND d < DATE_TRUNC('month', CURRENT_DATE)`
+- Truncation: `DATE_TRUNC('month', d)`
+- Casts: `x::date`, `CAST(x AS DECIMAL(18,2))`; `NVL(x, 0)` for NULLs
+- String matching: `ILIKE '%x%'` (case-insensitive), `REGEXP_INSTR(s, 're') > 0`
+- Names: unquoted and quoted names both fold to lower case (unless enable_case_sensitive_identifier is on)
+- Row limits: `LIMIT n` or `SELECT TOP n`
+- Latest row per key: `QUALIFY ROW_NUMBER() OVER (PARTITION BY k ORDER BY d DESC) = 1`
+- JSON: `JSON_EXTRACT_PATH_TEXT(s, 'a', 'b')` on a VARCHAR; `payload.a.b` on a SUPER column
+- Arrays: SUPER arrays unnest in FROM: `FROM t, t.arr AS x`
+- Dashboard range: `d BETWEEN :range_start AND :range_end`
+- Watch out: no `DISTINCT ON`: use `ROW_NUMBER()` with QUALIFY; `LISTAGG(x, ', ') WITHIN GROUP (ORDER BY x)` for string lists; `APPROXIMATE COUNT(DISTINCT x)` is much faster on large tables; `CONVERT_TIMEZONE('UTC', 'America/New_York', ts)` for local time

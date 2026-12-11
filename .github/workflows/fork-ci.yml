@@ -1,0 +1,20 @@
+# CI on a contributor's fork: the required checks' workflows run on every push
+# to the fork, on the fork owner's Actions minutes, so a PR arrives already
+# green. Upstream skips both jobs; its PRs and merge queue run the workflows
+# themselves. Forks need Actions enabled (the fork's Actions tab).
+name: fork-ci
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  fork-checks:
+    if: github.repository != 'stackblitz/query' && github.repository != 'stackblitz/query-new'
+    uses: ./.github/workflows/checks.yml
+
+  fork-typecheck:
+    if: github.repository != 'stackblitz/query' && github.repository != 'stackblitz/query-new'
+    uses: ./.github/workflows/typecheck.yml

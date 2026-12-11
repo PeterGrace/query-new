@@ -1,0 +1,136 @@
+# Example Co: a neutral fixture org pack, for tests of generic behaviour.
+#
+# Fictional: example.com, made-up account, warehouse and table names. It fills
+# in every org.yaml section the app reads (auth, branding, warehouse, catalog,
+# llm and the built-in integrations) so that tests can read a complete config
+# without any real company's pack. It has no pack
+# connector integrations: it parses under any CONNECTOR_PACK. Tests that need
+# one mock #org-pack/connector-config with ../../example-pack-config.ts and add
+# the section. Name it as a pack with QN_PACKS_DIR=src/lib/org-config/__fixtures__/packs
+# and ORG_CONFIG_PACK=example.
+
+org:
+  id: example
+  displayName: Example Co
+  allowedEmailDomains: [example.com]
+  appUrl: https://query.example.com
+  settings:
+    sessionsDefaultVisibility: org
+    workflowsDefaultVisibility: link
+
+auth:
+  providers:
+    - type: trusted-header
+      emailHeader: X-Auth-Request-Email
+
+branding:
+  productName: Example Insights
+
+warehouse:
+  type: snowflake
+  account: example-account
+  username: EXAMPLE_SVC
+  warehouse: EXAMPLE_WH
+  database: EXAMPLE_MARTS
+  schema: MARTS
+  auth:
+    mode: pat
+    secretRef: env:SNOWFLAKE_TOKEN
+
+catalog:
+  answerSurface:
+    database: EXAMPLE_MARTS
+    defaultSchema: MARTS
+    schemas: [marts, sales, support, finance, product]
+  dbtOnlyLayers: [int_, stg_]
+  excludeSchemas: [INFORMATION_SCHEMA, SANDBOX, SNAPSHOTS, SEEDS]
+  excludeSchemaPrefixes: [DBT_]
+  reportingSchemas: [MARTS, METRICS, SALES, SUPPORT, FINANCE, PRODUCT]
+  qualifiedNameExample: example_marts.product.fact_feature_usage_daily
+  intermediateSchemas: [EXAMPLE_INTERMEDIATE.METRICS]
+  excludeSchemaNotes:
+    - schema: SANDBOX
+      note: ad hoc analyst tables; propose the mart they are built from
+  dataFlow: |-
+    Sources: billing, CRM, product database
+      → dbt intermediate models (int_billing__*, int_product__*)
+      → marts (dim_*, fact_*)
+      → accounts cube (CUBE_ACCOUNTS_DAILY)
+  joins:
+    - from: CUBE_ACCOUNTS_DAILY.DIM_ACCOUNT_ID
+      to: dim_accounts.account_id
+    - from: dim_accounts.owner_user_id
+      to: dim_users.user_id
+    - from: dim_accounts.country
+      to: dim_country.country_code
+  joinExamples:
+    - title: Accounts cube with account details
+      sql: |-
+        SELECT cube.*, accounts.*
+        FROM CUBE_ACCOUNTS_DAILY cube
+        JOIN example_marts.marts.dim_accounts accounts
+            ON cube.DIM_ACCOUNT_ID = accounts.account_id
+  upstreamSources:
+    - name: Billing
+      description: subscriptions, invoices, plans
+    - name: CRM
+      description: accounts, owners, segments
+    - name: Product database
+      description: users, workspaces, feature events
+
+doctrine:
+  defaultWindowDays: 30
+
+llm:
+  provider: bedrock
+  apiKeyRef: env:AWS_BEARER_TOKEN_BEDROCK
+  region: us-east-1
+  baseUrl: https://bedrock-runtime.us-east-1.amazonaws.com/anthropic
+  inferenceProfile: us
+  models:
+    - id: claude-opus-5-5
+      label: Opus 5.5
+      description: Default. Fast, strong on agentic analysis.
+    - id: claude-fable-5
+      label: Fable 5
+      description: Most capable, slower and ~2x the cost.
+      adminOnly: true
+      enabled: false
+      workspaceId: proj_example0000000000000
+  defaultModel: claude-opus-5-5
+  fastModel: claude-haiku-4-5
+  judgeModel: claude-sonnet-4-6
+
+integrations:
+  dbt:
+    repo: example-co/analytics-dbt
+    root: dbt_project/
+    metricsDocPath: dbt_project/docs/metrics.md
+    metricsDocCoreSections:
+      - introduction
+      - metric glossary
+      - cube reference
+    metricsDocCovers:
+      - revenue (ARR, MRR)
+      - accounts
+      - subscriptions
+    appId: "123456"
+    privateKeyRef: env:GITHUB_APP_PRIVATE_KEY
+    tokenRef: env:GITHUB_PERSONAL_ACCESS_TOKEN
+  linear:
+    apiKeyRef: env:LINEAR_API_KEY
+    allowedTeamKeys: []
+    enableDataRequests: true
+    requestTeamKey: DATA
+    requestLabel: data-request
+  front:
+    tokenRef: env:FRONT_TOOL_CALL_TOKEN
+    inboxIds: [inb_example1]
+    inboxLabel: Support
+    minRequestSpacingMs: 1200
+  incidentIo:
+    apiKeyRef: env:INCIDENT_IO_API_KEY
+    apiUrl: https://api.incident.io
+  slack:
+    botTokenRef: env:SLACK_BOT_TOKEN
+    signingSecretRef: env:SLACK_SIGNING_SECRET

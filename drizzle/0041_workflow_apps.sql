@@ -1,0 +1,2 @@
+ALTER TABLE "app"."workflows" ADD COLUMN IF NOT EXISTS "app_files" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "app"."workflows" ADD COLUMN IF NOT EXISTS "app_queries" jsonb DEFAULT '{}'::jsonb NOT NULL;

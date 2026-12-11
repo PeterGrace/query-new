@@ -1,0 +1,49 @@
+[
+  {
+    "tool": "query_example_db",
+    "pushDown": null,
+    "rateLimited": false
+  },
+  {
+    "tool": "mintlify_get_page_views",
+    "pushDown": {
+      "date_from": "scalar",
+      "date_to": "scalar"
+    },
+    "rateLimited": false
+  },
+  {
+    "tool": "mintlify_get_unique_visitors",
+    "pushDown": {
+      "date_from": "scalar",
+      "date_to": "scalar"
+    },
+    "rateLimited": false
+  },
+  {
+    "tool": "list_recent_conversations",
+    "pushDown": {
+      "statuses": "array"
+    },
+    "rateLimited": true
+  },
+  {
+    "tool": "list_linear_issues",
+    "pushDown": {
+      "team_key": "scalar",
+      "assignee_email": "scalar",
+      "project_name": "scalar",
+      "state_types": "array",
+      "created_after": "scalar",
+      "created_before": "scalar"
+    },
+    "rateLimited": false
+  },
+  {
+    "tool": "list_linear_projects",
+    "pushDown": {
+      "team_key": "scalar"
+    },
+    "rateLimited": false
+  }
+]

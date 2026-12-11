@@ -1,0 +1,259 @@
+{
+  "statements": [
+    "SELECT CURRENT_DATABASE() AS DATABASE_NAME, CURRENT_SCHEMA() AS SCHEMA_NAME",
+    "SHOW SCHEMAS IN DATABASE \"ANALYTICS\"",
+    "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, ROW_COUNT, COMMENT FROM \"ANALYTICS\".INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA <> 'INFORMATION_SCHEMA' ORDER BY TABLE_SCHEMA, TABLE_NAME LIMIT 2001",
+    "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, COMMENT FROM \"ANALYTICS\".INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA IN ('MARTS') ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION LIMIT 20001",
+    "SHOW SEMANTIC VIEWS IN DATABASE \"ANALYTICS\"",
+    "DESCRIBE SEMANTIC VIEW \"ANALYTICS\".\"MARTS\".\"SV_REVENUE\"",
+    "SELECT * FROM SEMANTIC_VIEW(\"ANALYTICS\".\"MARTS\".\"SV_REVENUE\" DIMENSIONS \"ORDERS\".\"ORDER_CHANNEL\") LIMIT 21",
+    "SELECT * FROM SEMANTIC_VIEW(\"ANALYTICS\".\"MARTS\".\"SV_REVENUE\" DIMENSIONS \"ORDERS\".\"CURRENCY\") LIMIT 21",
+    "SELECT * FROM SEMANTIC_VIEW(\"ANALYTICS\".\"MARTS\".\"SV_REVENUE\" DIMENSIONS \"CUSTOMERS\".\"REGION\") LIMIT 21"
+  ],
+  "snapshot": {
+    "database": "ANALYTICS",
+    "defaultSchema": "MARTS",
+    "schemas": [
+      {
+        "name": "DBT_AKIM",
+        "comment": null
+      },
+      {
+        "name": "DBT_JSMITH",
+        "comment": null
+      },
+      {
+        "name": "MARTS",
+        "comment": "Reporting tables built by dbt"
+      },
+      {
+        "name": "PUBLIC",
+        "comment": null
+      },
+      {
+        "name": "RAW_SHOPIFY",
+        "comment": null
+      },
+      {
+        "name": "SANDBOX",
+        "comment": null
+      },
+      {
+        "name": "SNAPSHOTS",
+        "comment": null
+      },
+      {
+        "name": "STAGING",
+        "comment": null
+      }
+    ],
+    "tables": [
+      {
+        "schema": "DBT_JSMITH",
+        "name": "FCT_ORDERS",
+        "type": "BASE TABLE",
+        "rowCount": 10,
+        "comment": null,
+        "columns": []
+      },
+      {
+        "schema": "MARTS",
+        "name": "DIM_CUSTOMERS",
+        "type": "BASE TABLE",
+        "rowCount": 52000,
+        "comment": "One row per customer. Use for: customer counts by region.",
+        "columns": [
+          {
+            "name": "CUSTOMER_ID",
+            "dataType": "TEXT",
+            "comment": null
+          },
+          {
+            "name": "REGION",
+            "dataType": "TEXT",
+            "comment": "Sales region"
+          }
+        ]
+      },
+      {
+        "schema": "MARTS",
+        "name": "DIM_DATE",
+        "type": "BASE TABLE",
+        "rowCount": 3650,
+        "comment": "Calendar",
+        "columns": []
+      },
+      {
+        "schema": "MARTS",
+        "name": "DIM_PRODUCTS",
+        "type": "BASE TABLE",
+        "rowCount": 840,
+        "comment": "Bikes and accessories",
+        "columns": []
+      },
+      {
+        "schema": "MARTS",
+        "name": "FCT_ORDERS",
+        "type": "BASE TABLE",
+        "rowCount": 1200000,
+        "comment": "One row per order line.",
+        "columns": [
+          {
+            "name": "ORDER_ID",
+            "dataType": "TEXT",
+            "comment": null
+          },
+          {
+            "name": "CUSTOMER_ID",
+            "dataType": "TEXT",
+            "comment": null
+          },
+          {
+            "name": "AMOUNT",
+            "dataType": "NUMBER",
+            "comment": "Order amount in CURRENCY"
+          }
+        ]
+      },
+      {
+        "schema": "MARTS",
+        "name": "FCT_RENTALS",
+        "type": "BASE TABLE",
+        "rowCount": 300000,
+        "comment": "One row per rental",
+        "columns": []
+      },
+      {
+        "schema": "MARTS",
+        "name": "SV_REVENUE",
+        "type": "VIEW",
+        "rowCount": null,
+        "comment": "Revenue semantic view",
+        "columns": []
+      },
+      {
+        "schema": "RAW_SHOPIFY",
+        "name": "ORDERS",
+        "type": "BASE TABLE",
+        "rowCount": 1300000,
+        "comment": null,
+        "columns": []
+      },
+      {
+        "schema": "SNAPSHOTS",
+        "name": "CUSTOMERS_SNAPSHOT",
+        "type": "BASE TABLE",
+        "rowCount": 90000,
+        "comment": null,
+        "columns": []
+      },
+      {
+        "schema": "STAGING",
+        "name": "STG_SHOPIFY__ORDERS",
+        "type": "VIEW",
+        "rowCount": null,
+        "comment": null,
+        "columns": []
+      }
+    ],
+    "semanticViews": [
+      {
+        "schema": "MARTS",
+        "name": "SV_REVENUE",
+        "comment": "Order revenue by channel, currency and customer region",
+        "tables": [
+          {
+            "name": "ORDERS",
+            "baseTable": "ANALYTICS.MARTS.FCT_ORDERS"
+          },
+          {
+            "name": "CUSTOMERS",
+            "baseTable": "ANALYTICS.MARTS.DIM_CUSTOMERS"
+          }
+        ],
+        "dimensions": [
+          {
+            "name": "ORDER_CHANNEL",
+            "table": "ORDERS",
+            "dataType": "VARCHAR(16777216)",
+            "comment": "Sales channel",
+            "expression": "orders.order_channel"
+          },
+          {
+            "name": "CURRENCY",
+            "table": "ORDERS",
+            "dataType": "VARCHAR(3)",
+            "comment": "ISO currency of the order amount",
+            "expression": "currency"
+          },
+          {
+            "name": "ORDER_DATE",
+            "table": "ORDERS",
+            "dataType": "DATE",
+            "comment": null,
+            "expression": null
+          },
+          {
+            "name": "CUSTOMER_ID",
+            "table": "CUSTOMERS",
+            "dataType": "VARCHAR(16777216)",
+            "comment": null,
+            "expression": null
+          },
+          {
+            "name": "REGION",
+            "table": "CUSTOMERS",
+            "dataType": "VARCHAR(16777216)",
+            "comment": "Sales region",
+            "expression": null
+          }
+        ],
+        "metrics": [
+          {
+            "name": "GROSS_REVENUE",
+            "table": "ORDERS",
+            "dataType": null,
+            "comment": "Order amount before refunds",
+            "expression": "SUM(orders.amount)"
+          },
+          {
+            "name": "NEW_CUSTOMERS",
+            "table": "CUSTOMERS",
+            "dataType": null,
+            "comment": null,
+            "expression": "COUNT(customers.customer_id)"
+          },
+          {
+            "name": "ACTIVE_CUSTOMERS",
+            "table": "CUSTOMERS",
+            "dataType": null,
+            "comment": null,
+            "expression": "COUNT(DISTINCT customers.customer_id)"
+          }
+        ]
+      }
+    ],
+    "profiles": [
+      {
+        "semanticView": "ANALYTICS.MARTS.SV_REVENUE",
+        "table": "ORDERS",
+        "dimension": "ORDER_CHANNEL",
+        "values": [
+          "store",
+          "web"
+        ]
+      },
+      {
+        "semanticView": "ANALYTICS.MARTS.SV_REVENUE",
+        "table": "ORDERS",
+        "dimension": "CURRENCY",
+        "values": [
+          "EUR",
+          "USD"
+        ]
+      }
+    ],
+    "notes": [],
+    "queries": 9
+  }
+}

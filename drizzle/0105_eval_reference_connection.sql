@@ -1,0 +1,11 @@
+-- An eval case's reference SQL remembers its connection (DAT-1627, W.8
+-- follow-up): each eval_case_results row records the org connections its
+-- reference SQL was sent to, the ids resolved when it ran (evals.yaml's
+-- expect.kpis[].connection, else the org's default).
+--
+-- Expand only: a nullable column older builds never read; their writes leave
+-- it null. No backfill: results graded before this didn't record where their
+-- reference SQL ran. RLS unchanged (same table).
+--
+-- Safe to re-run: IF NOT EXISTS.
+ALTER TABLE "app"."eval_case_results" ADD COLUMN IF NOT EXISTS "reference_connection_ids" text[];

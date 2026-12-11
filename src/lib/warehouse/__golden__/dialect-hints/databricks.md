@@ -1,0 +1,12 @@
+**Databricks SQL dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= dateadd(DAY, -30, current_date()) AND d < current_date()`; this month `d >= date_trunc('MONTH', current_date()) AND d < current_date()`; last month `d >= dateadd(MONTH, -1, date_trunc('MONTH', current_date())) AND d < date_trunc('MONTH', current_date())`
+- Truncation: `date_trunc('MONTH', ts)` (a timestamp: wrap in `to_date` for a date)
+- Casts: `CAST(x AS INT)`, `x::date`; `try_cast` returns NULL instead of failing
+- String matching: `ILIKE '%x%'` (case-insensitive), `s rlike 're'`, `contains(s, 'x')`
+- Names: backticks quote a name; tables have three-part names, `catalog.schema.table`; names are case-insensitive
+- Row limits: `LIMIT n`
+- Latest row per key: `QUALIFY ROW_NUMBER() OVER (PARTITION BY k ORDER BY d DESC) = 1`
+- JSON: `payload:a.b::string` on a JSON string; `get_json_object(s, '$.a')`
+- Arrays: `explode(arr)` (in SELECT or `LATERAL VIEW`), `array_contains(arr, x)`, `size(arr)`
+- Dashboard range: `d BETWEEN :range_start AND :range_end`
+- Watch out: `GROUP BY ALL` saves repeating columns; a stopped SQL warehouse can take minutes to start: a first query that waits is not an error; `/` always returns a double; `div` is integer division

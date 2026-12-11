@@ -1,0 +1,1645 @@
+[
+  {
+    "name": "run_analysis",
+    "title": "Run a data analysis",
+    "description": "Run a data analysis against the company's data warehouse (Snowflake) and return the findings.\n\nUse this whenever the user asks a question about company data — revenue, MRR, ARR, signups, churn, conversion, usage, cohorts, experiments, customers, or any metric trend over time. It runs a full analyst workflow: it finds the right tables, writes and executes SQL, checks the numbers, and writes up what it found.\n\nCall it with the user's question in plain English, exactly as they'd ask a data analyst. Do NOT write SQL yourself and do NOT decompose the question into steps — the analysis engine handles that, and it works better with the original question than with a narrowed one.\n\nReturns a written analysis with the numbers inline, plus a link to the full interactive report (charts and tables) on query.new.\n\nAnalyses take one to several minutes. Long results are truncated with a link to the full version.\n\nEvery result ends with a Session ID. To ask a follow-up about an analysis you just ran — a clarification, a breakdown, a different cut of the same question — call this tool again with that ID as session_id, so the follow-up keeps the earlier context instead of starting over.\n\nquery.new keeps memory per user across analyses. Set greenfield to true when this question must be answered on its own, without anything from the user's earlier analyses — e.g. evaluating a skill, or comparing answers across runs. A greenfield analysis always starts a new session, so it cannot take a session_id. A follow-up with a greenfield analysis's Session ID is not greenfield: it has the user's memory and can save findings from that answer into it, where later greenfield runs would otherwise be free of them. For independent runs, start each one greenfield; don't follow up.\n\nThis tool does not create papers. When the user wants an analysis as a paper (a doc or report to share), send only the analytical question here, then call create_paper with from_session_id set to the analysis's Session ID: it copies the charts and their SQL in seconds. To publish an analysis you already ran, call create_paper with its Session ID directly; asking this tool to write the paper runs the analysis again for minutes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "The analytical question in plain English, as the user asked it — e.g. 'What was MRR this month and how has it moved over the last 6 months?'. Do not write SQL. Do not split a question into sub-questions."
+        },
+        "session_id": {
+          "description": "Continue a previous analysis. Pass the Session ID printed at the end of an earlier run_analysis result to ask a follow-up with the prior context. Omit it to start a fresh analysis.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "greenfield": {
+          "description": "Answer this question on its own, without the user's saved memory from earlier analyses. Use for independent, repeatable runs, e.g. evaluating a skill. Starts a new session; cannot be combined with session_id.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_analysis_result",
+    "title": "Fetch an analysis result",
+    "description": "Fetch the current state and latest answer of an analysis that has already been started, without running anything.\n\nUse this whenever you have a Session ID and want the result rather than new work:\n\n- A previous run_analysis call returned \"still running\" or timed out client-side. This is the tool that closes that gap — it returns the answer once the analysis lands.\n- You want to re-read an analysis from earlier in the conversation whose text you no longer have.\n\nThis is cheap and read-only: it reads the stored conversation and returns immediately. It does NOT re-run the analysis and does NOT touch the data warehouse. Calling run_analysis with the same session_id would instead start a *new* analysis and bill the warehouse again, so prefer this tool for anything that is just \"what did that come back with?\".\n\nReturns one of: the written answer (analysis finished), a still-running status (check again in about 30 seconds), or the failure reason.\n\nOnly ask a genuinely new question through run_analysis.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The Session ID printed at the end of an earlier run_analysis result. Returns that analysis's current status and answer without re-running it."
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_papers",
+    "title": "List papers",
+    "description": "List the papers (shared documents) you can open, newest first, with id, title, owner, sharing, labels, link and an excerpt. `query` searches titles, text and label names; `labels` keeps only papers carrying every label named.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "all",
+            "mine",
+            "shared"
+          ]
+        },
+        "labels": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_connections",
+    "title": "List data connections",
+    "description": "List the data connections of the org, so a chart or table block with SQL can name the one the SQL ran on. Returns each connection's id, label, type (engine), dialect, whether it is the default, its description when it has one, and the schemas, datasets or databases it answers from (scope).\n\n`id` is the value create_paper and edit_paper take as a block's `connection`. It is required there when the org has two or more connections, and may be omitted when it has one; the top-level `connection_required` says which. An empty list means the org runs on the deployment's default Snowflake warehouse, if one is configured: leave `connection` out. Write the block's SQL in the connection's dialect.\n\nRead-only: it lists configuration, runs no query and returns no credentials.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "read_paper",
+    "title": "Read a paper",
+    "description": "Read a paper as Markdown. Each top-level block starts with its id, [#id], which edit_paper takes. Pending suggestions show as {+added+} / {-removed-}; open comment threads are listed at the end.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paper_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "paper_id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "create_paper",
+    "title": "Create a paper",
+    "description": "Publish an analysis as a paper: a document people can read, comment on and edit together, with charts and tables that refresh from the warehouse. Give the write-up as `content`: text and charts and story blocks in reading order, so each block sits beside its text; an item that fails is listed in content_errors with the after_block_id to retry it at (null: the start). (`markdown` then `blocks`, all after the text, still works.) Returns the paper's id and link to share; blocks_added counts every block, from_session_id's included (from_session.blocks). view_access: private (default; share it later), org (everyone in the org can view) or public (anyone with the link).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "markdown": {
+          "description": "The text, GitHub-flavoured Markdown.",
+          "type": "string",
+          "maxLength": 200000
+        },
+        "blocks": {
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "chart"
+                  },
+                  "chart": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "sql": {
+                    "type": "string"
+                  },
+                  "connection": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "chart"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "story"
+                  },
+                  "story": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "sql": {
+                    "type": "string"
+                  },
+                  "connection": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "story"
+                ]
+              }
+            ],
+            "description": "Same shape as content's blocks."
+          }
+        },
+        "content": {
+          "description": "The paper in reading order: { markdown } text and blocks, up to 40 blocks. Not with markdown or blocks.",
+          "minItems": 1,
+          "maxItems": 81,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "markdown"
+                  },
+                  "markdown": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200000,
+                    "description": "Text, GitHub-flavoured Markdown."
+                  }
+                },
+                "required": [
+                  "markdown"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "chart"
+                  },
+                  "chart": {
+                    "type": "object",
+                    "properties": {
+                      "data": {
+                        "description": "Data to visualize: an array of objects, or a run_sql result {columns, rows} as-is",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "columns": {
+                                "maxItems": 500,
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "rows": {
+                                "maxItems": 10000,
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "items": {}
+                                }
+                              }
+                            },
+                            "required": [
+                              "columns",
+                              "rows"
+                            ]
+                          }
+                        ]
+                      },
+                      "chart_type": {
+                        "type": "string",
+                        "enum": [
+                          "line",
+                          "bar",
+                          "pie",
+                          "scatter",
+                          "area"
+                        ],
+                        "description": "Type of chart to create"
+                      },
+                      "x_axis": {
+                        "type": "string",
+                        "description": "Column name for X axis"
+                      },
+                      "y_axis": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ],
+                        "description": "Column name(s) for Y axis. Use array for multiple series (grouped/stacked charts)"
+                      },
+                      "title": {
+                        "description": "Chart title",
+                        "type": "string"
+                      },
+                      "colors": {
+                        "description": "Custom colors for the chart (array of hex codes like [\"#10b981\", \"#3b82f6\"])",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "stacked": {
+                        "description": "For bar/area charts: stack the series on top of each other",
+                        "type": "boolean"
+                      },
+                      "show_total": {
+                        "description": "Multi-series line or grouped bar chart whose series split one measure by a dimension: add a Total row to the tooltip",
+                        "type": "boolean"
+                      },
+                      "series": {
+                        "description": "Bar and line charts only. For measures on different scales (a count and a rate): put the series on axis \"right\" for a second y axis, and/or give it type \"line\" on a bar chart for a bar + line combo. Series not listed use chart_type on the left axis.",
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "description": "A y_axis column name"
+                            },
+                            "type": {
+                              "description": "How to draw this series; defaults to chart_type",
+                              "type": "string",
+                              "enum": [
+                                "bar",
+                                "line"
+                              ]
+                            },
+                            "axis": {
+                              "description": "Which y axis scales it; defaults to left",
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "key"
+                          ]
+                        }
+                      },
+                      "annotations": {
+                        "type": "object",
+                        "properties": {
+                          "reference_lines": {
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "y": {
+                                  "type": "number"
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                }
+                              },
+                              "required": [
+                                "y"
+                              ]
+                            }
+                          },
+                          "bands": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "axis": {
+                                  "type": "string",
+                                  "enum": [
+                                    "x",
+                                    "y"
+                                  ]
+                                },
+                                "from": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 80
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "to": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 80
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                }
+                              },
+                              "required": [
+                                "axis",
+                                "from",
+                                "to"
+                              ]
+                            }
+                          },
+                          "events": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 80
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                }
+                              },
+                              "required": [
+                                "x"
+                              ]
+                            }
+                          },
+                          "highlights": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 80
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "series": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                }
+                              },
+                              "required": [
+                                "x"
+                              ]
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "takeaway": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "data",
+                      "chart_type",
+                      "x_axis",
+                      "y_axis"
+                    ],
+                    "description": "generate_chart fields."
+                  },
+                  "sql": {
+                    "description": "The read-only SQL whose result is exactly this block's rows, so people can refresh it in the paper.",
+                    "type": "string"
+                  },
+                  "connection": {
+                    "description": "With sql: the id of the connection it ran on, which Refresh re-runs it on. Required when the org has two or more; an id the org doesn't have is refused.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "chart"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "story"
+                  },
+                  "story": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "kpis"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "tiles": {
+                            "minItems": 1,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "maxLength": 40
+                                    }
+                                  ],
+                                  "description": "The figure. Percent values in percent units: 31.2 for 31.2%."
+                                },
+                                "format": {
+                                  "type": "string",
+                                  "enum": [
+                                    "number",
+                                    "currency",
+                                    "percent"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "Change vs a comparison period. unit: \"percent\" = relative change, \"points\" = percentage points, \"absolute\" = same units as value.",
+                                  "type": "object",
+                                  "properties": {
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "unit": {
+                                      "type": "string",
+                                      "enum": [
+                                        "percent",
+                                        "points",
+                                        "absolute"
+                                      ]
+                                    },
+                                    "label": {
+                                      "description": "e.g. \"vs Sep\"",
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 40
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "unit"
+                                  ]
+                                },
+                                "good": {
+                                  "description": "Which direction is good news (churn: \"down\"). Default \"up\".",
+                                  "type": "string",
+                                  "enum": [
+                                    "up",
+                                    "down",
+                                    "neutral"
+                                  ]
+                                },
+                                "sparkline": {
+                                  "minItems": 2,
+                                  "maxItems": 120,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "value"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "tiles"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "table"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "table": {
+                            "type": "object",
+                            "properties": {
+                              "data": {
+                                "anyOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "columns": {
+                                        "maxItems": 500,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "rows": {
+                                        "maxItems": 10000,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "items": {}
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "columns",
+                                      "rows"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "columns": {
+                                "minItems": 1,
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 60
+                                    },
+                                    "format": {
+                                      "type": "string",
+                                      "enum": [
+                                        "number",
+                                        "currency",
+                                        "percent",
+                                        "text"
+                                      ]
+                                    },
+                                    "bar": {
+                                      "type": "boolean"
+                                    },
+                                    "diverging": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "key"
+                                  ]
+                                }
+                              },
+                              "highlight_rows": {
+                                "maxItems": 25,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              }
+                            },
+                            "required": [
+                              "data"
+                            ]
+                          },
+                          "caption": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "table"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "callout"
+                          },
+                          "tone": {
+                            "type": "string",
+                            "enum": [
+                              "insight",
+                              "caveat",
+                              "data_quality"
+                            ]
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "body": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 400
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "tone",
+                          "body"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "slide"
+                          },
+                          "kicker": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                          },
+                          "headline": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "visual": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "data": {
+                                    "description": "Data to visualize: an array of objects, or a run_sql result {columns, rows} as-is",
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
+                                        }
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "columns": {
+                                            "maxItems": 500,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "rows": {
+                                            "maxItems": 10000,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "items": {}
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "columns",
+                                          "rows"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "chart_type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "line",
+                                      "bar",
+                                      "pie",
+                                      "scatter",
+                                      "area"
+                                    ],
+                                    "description": "Type of chart to create"
+                                  },
+                                  "x_axis": {
+                                    "type": "string",
+                                    "description": "Column name for X axis"
+                                  },
+                                  "y_axis": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    ],
+                                    "description": "Column name(s) for Y axis. Use array for multiple series (grouped/stacked charts)"
+                                  },
+                                  "title": {
+                                    "description": "Chart title",
+                                    "type": "string"
+                                  },
+                                  "colors": {
+                                    "description": "Custom colors for the chart (array of hex codes like [\"#10b981\", \"#3b82f6\"])",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "stacked": {
+                                    "description": "For bar/area charts: stack the series on top of each other",
+                                    "type": "boolean"
+                                  },
+                                  "show_total": {
+                                    "description": "Multi-series line or grouped bar chart whose series split one measure by a dimension: add a Total row to the tooltip",
+                                    "type": "boolean"
+                                  },
+                                  "series": {
+                                    "description": "Bar and line charts only. For measures on different scales (a count and a rate): put the series on axis \"right\" for a second y axis, and/or give it type \"line\" on a bar chart for a bar + line combo. Series not listed use chart_type on the left axis.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string",
+                                          "description": "A y_axis column name"
+                                        },
+                                        "type": {
+                                          "description": "How to draw this series; defaults to chart_type",
+                                          "type": "string",
+                                          "enum": [
+                                            "bar",
+                                            "line"
+                                          ]
+                                        },
+                                        "axis": {
+                                          "description": "Which y axis scales it; defaults to left",
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "key"
+                                      ]
+                                    }
+                                  },
+                                  "annotations": {
+                                    "type": "object",
+                                    "properties": {
+                                      "reference_lines": {
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "y": {
+                                              "type": "number"
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 80
+                                            }
+                                          },
+                                          "required": [
+                                            "y"
+                                          ]
+                                        }
+                                      },
+                                      "bands": {
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "axis": {
+                                              "type": "string",
+                                              "enum": [
+                                                "x",
+                                                "y"
+                                              ]
+                                            },
+                                            "from": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 80
+                                                },
+                                                {
+                                                  "type": "number"
+                                                }
+                                              ]
+                                            },
+                                            "to": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 80
+                                                },
+                                                {
+                                                  "type": "number"
+                                                }
+                                              ]
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 80
+                                            }
+                                          },
+                                          "required": [
+                                            "axis",
+                                            "from",
+                                            "to"
+                                          ]
+                                        }
+                                      },
+                                      "events": {
+                                        "maxItems": 6,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "x": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 80
+                                                },
+                                                {
+                                                  "type": "number"
+                                                }
+                                              ]
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 80
+                                            }
+                                          },
+                                          "required": [
+                                            "x"
+                                          ]
+                                        }
+                                      },
+                                      "highlights": {
+                                        "maxItems": 6,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "x": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 80
+                                                },
+                                                {
+                                                  "type": "number"
+                                                }
+                                              ]
+                                            },
+                                            "series": {
+                                              "type": "string"
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 80
+                                            }
+                                          },
+                                          "required": [
+                                            "x"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  "takeaway": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "const": "chart"
+                                  }
+                                },
+                                "required": [
+                                  "data",
+                                  "chart_type",
+                                  "x_axis",
+                                  "y_axis",
+                                  "type"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "kpis"
+                                  },
+                                  "tiles": {
+                                    "minItems": 1,
+                                    "maxItems": 4,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 60
+                                        },
+                                        "value": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "maxLength": 40
+                                            }
+                                          ],
+                                          "description": "The figure. Percent values in percent units: 31.2 for 31.2%."
+                                        },
+                                        "format": {
+                                          "type": "string",
+                                          "enum": [
+                                            "number",
+                                            "currency",
+                                            "percent"
+                                          ]
+                                        },
+                                        "delta": {
+                                          "description": "Change vs a comparison period. unit: \"percent\" = relative change, \"points\" = percentage points, \"absolute\" = same units as value.",
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "number"
+                                            },
+                                            "unit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "percent",
+                                                "points",
+                                                "absolute"
+                                              ]
+                                            },
+                                            "label": {
+                                              "description": "e.g. \"vs Sep\"",
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 40
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "unit"
+                                          ]
+                                        },
+                                        "good": {
+                                          "description": "Which direction is good news (churn: \"down\"). Default \"up\".",
+                                          "type": "string",
+                                          "enum": [
+                                            "up",
+                                            "down",
+                                            "neutral"
+                                          ]
+                                        },
+                                        "sparkline": {
+                                          "minItems": 2,
+                                          "maxItems": 120,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "number"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "value"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "tiles"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "table"
+                                  },
+                                  "table": {
+                                    "type": "object",
+                                    "properties": {
+                                      "data": {
+                                        "anyOf": [
+                                          {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {}
+                                            }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "columns": {
+                                                "maxItems": 500,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "rows": {
+                                                "maxItems": 10000,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "array",
+                                                  "items": {}
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "columns",
+                                              "rows"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 8,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "key": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 60
+                                            },
+                                            "format": {
+                                              "type": "string",
+                                              "enum": [
+                                                "number",
+                                                "currency",
+                                                "percent",
+                                                "text"
+                                              ]
+                                            },
+                                            "bar": {
+                                              "type": "boolean"
+                                            },
+                                            "diverging": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "key"
+                                          ]
+                                        }
+                                      },
+                                      "highlight_rows": {
+                                        "maxItems": 25,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "data"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "table"
+                                ]
+                              }
+                            ]
+                          },
+                          "notes": {
+                            "minItems": 1,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "source": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "headline",
+                          "visual",
+                          "notes"
+                        ]
+                      }
+                    ],
+                    "description": "A story block: kpis, table, callout or slide."
+                  },
+                  "sql": {
+                    "description": "The read-only SQL whose result is exactly this block's rows, so people can refresh it in the paper.",
+                    "type": "string"
+                  },
+                  "connection": {
+                    "description": "With sql: the id of the connection it ran on, which Refresh re-runs it on. Required when the org has two or more; an id the org doesn't have is refused.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "story"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "Text, or a chart or story block from real data."
+          }
+        },
+        "view_access": {
+          "type": "string",
+          "enum": [
+            "private",
+            "org",
+            "public"
+          ]
+        },
+        "org_can_edit": {
+          "description": "Let everyone in the org edit it too.",
+          "type": "boolean"
+        },
+        "labels": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "description": "Label names, from the org's shared labels (at most 5); a name not in use yet creates the label."
+        },
+        "from_session_id": {
+          "description": "A run_analysis Session ID: its charts and story blocks go in after the text (after all of content; before blocks). Those without known SQL are snapshots. Their SQL is copied in, so anyone the paper is shared with can read it.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "edit_paper",
+    "title": "Edit a paper",
+    "description": "Edit a paper you can edit. Text ops, applied in order:\n- insert: { op, markdown, after_block_id? | position? ('start'|'end') }\n- replace: { op, find, replace, block_id? }: exact text within one paragraph (read_paper first)\n- delete: { op, block_id, find? }: a block, or only the text `find` in it\n`blocks` adds charts and story blocks (after_block_id? | position?). Changes apply directly and appear live for everyone with the paper open; pass as_suggestions: true to propose them for the authors to accept instead. Can also set the title, sharing and labels (`labels` replaces the paper's labels; [] clears them; like the title and sharing, it applies directly even with as_suggestions), and leave a comment (comment: { quote, body } or { thread_id, body }).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paper_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "edits": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "const": "insert"
+                  },
+                  "markdown": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "GitHub-flavoured Markdown: headings, lists, task lists, tables, quotes, code. ![alt](asset:<id>) places an uploaded image."
+                  },
+                  "after_block_id": {
+                    "description": "Insert after this block ([#id] in read_paper). Omit to use `position`.",
+                    "type": "string"
+                  },
+                  "position": {
+                    "description": "Where to insert when no after_block_id is given. Default 'end'.",
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "required": [
+                  "op",
+                  "markdown"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "const": "replace"
+                  },
+                  "block_id": {
+                    "description": "The block the text is in; omit to search the whole paper.",
+                    "type": "string"
+                  },
+                  "find": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Exact text to replace, within one paragraph or heading."
+                  },
+                  "replace": {
+                    "type": "string",
+                    "description": "The new text (plain)."
+                  }
+                },
+                "required": [
+                  "op",
+                  "find",
+                  "replace"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "const": "delete"
+                  },
+                  "block_id": {
+                    "type": "string",
+                    "description": "The block to delete, or the block holding `find`."
+                  },
+                  "find": {
+                    "description": "Delete only this exact text in the block.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "op",
+                  "block_id"
+                ]
+              }
+            ]
+          }
+        },
+        "blocks": {
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "chart"
+                  },
+                  "chart": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {},
+                    "description": "Same shape as create_paper's content[].chart."
+                  },
+                  "sql": {
+                    "description": "The read-only SQL whose result is exactly this block's rows, so people can refresh it in the paper.",
+                    "type": "string"
+                  },
+                  "connection": {
+                    "description": "With sql: the id of the connection it ran on, which Refresh re-runs it on. Required when the org has two or more; an id the org doesn't have is refused.",
+                    "type": "string"
+                  },
+                  "after_block_id": {
+                    "description": "Insert after this block (ids from read_paper); default: the end.",
+                    "type": "string"
+                  },
+                  "position": {
+                    "description": "Without after_block_id.",
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "chart"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "story"
+                  },
+                  "story": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {},
+                    "description": "Same shape as create_paper's content[].story."
+                  },
+                  "sql": {
+                    "description": "The read-only SQL whose result is exactly this block's rows, so people can refresh it in the paper.",
+                    "type": "string"
+                  },
+                  "connection": {
+                    "description": "With sql: the id of the connection it ran on, which Refresh re-runs it on. Required when the org has two or more; an id the org doesn't have is refused.",
+                    "type": "string"
+                  },
+                  "after_block_id": {
+                    "description": "Insert after this block (ids from read_paper); default: the end.",
+                    "type": "string"
+                  },
+                  "position": {
+                    "description": "Without after_block_id.",
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "story"
+                ]
+              }
+            ],
+            "description": "A chart or story block from real data."
+          }
+        },
+        "as_suggestions": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "view_access": {
+          "description": "Owner only.",
+          "type": "string",
+          "enum": [
+            "private",
+            "org",
+            "public"
+          ]
+        },
+        "labels": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "description": "Label names, from the org's shared labels (at most 5); a name not in use yet creates the label."
+        },
+        "comment": {
+          "type": "object",
+          "properties": {
+            "body": {
+              "type": "string",
+              "minLength": 1
+            },
+            "quote": {
+              "type": "string"
+            },
+            "thread_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "body"
+          ]
+        }
+      },
+      "required": [
+        "paper_id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  }
+]

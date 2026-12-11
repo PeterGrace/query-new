@@ -1,0 +1,245 @@
+projects:
+- id: qn-test
+  datasets:
+    - id: marts
+      tables:
+        - id: fct_orders
+          metadata:
+            description: Order facts, one row per order
+          columns:
+            - {name: order_id, type: INT64, mode: REQUIRED}
+            - {name: customer_id, type: INT64}
+            - {name: amount, type: NUMERIC}
+            - {name: ordered_at, type: TIMESTAMP}
+            - {name: order_date, type: DATE}
+            - {name: tags, type: STRING, mode: REPEATED}
+            - {name: meta, type: JSON}
+          data:
+            - {"order_id":1,"customer_id":2,"amount":"3.25","ordered_at":"2024-01-02T12:00:00.000","order_date":"2024-01-02","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":1}"}
+            - {"order_id":2,"customer_id":3,"amount":"6.50","ordered_at":"2024-01-04T00:00:00.000","order_date":"2024-01-04","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":2}"}
+            - {"order_id":3,"customer_id":4,"amount":"9.75","ordered_at":"2024-01-05T12:00:00.000","order_date":"2024-01-05","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":3}"}
+            - {"order_id":4,"customer_id":5,"amount":"13.00","ordered_at":"2024-01-07T00:00:00.000","order_date":"2024-01-07","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":4}"}
+            - {"order_id":5,"customer_id":6,"amount":"16.25","ordered_at":"2024-01-08T12:00:00.000","order_date":"2024-01-08","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":5}"}
+            - {"order_id":6,"customer_id":7,"amount":"19.50","ordered_at":"2024-01-10T00:00:00.000","order_date":"2024-01-10","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":6}"}
+            - {"order_id":7,"customer_id":8,"amount":"22.75","ordered_at":"2024-01-11T12:00:00.000","order_date":"2024-01-11","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":7}"}
+            - {"order_id":8,"customer_id":9,"amount":"26.00","ordered_at":"2024-01-13T00:00:00.000","order_date":"2024-01-13","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":8}"}
+            - {"order_id":9,"customer_id":10,"amount":"29.25","ordered_at":"2024-01-14T12:00:00.000","order_date":"2024-01-14","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":9}"}
+            - {"order_id":10,"customer_id":11,"amount":"32.50","ordered_at":"2024-01-16T00:00:00.000","order_date":"2024-01-16","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":10}"}
+            - {"order_id":11,"customer_id":12,"amount":"35.75","ordered_at":"2024-01-17T12:00:00.000","order_date":"2024-01-17","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":11}"}
+            - {"order_id":12,"customer_id":13,"amount":"39.00","ordered_at":"2024-01-19T00:00:00.000","order_date":"2024-01-19","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":12}"}
+            - {"order_id":13,"customer_id":14,"amount":"42.25","ordered_at":"2024-01-20T12:00:00.000","order_date":"2024-01-20","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":13}"}
+            - {"order_id":14,"customer_id":15,"amount":"45.50","ordered_at":"2024-01-22T00:00:00.000","order_date":"2024-01-22","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":14}"}
+            - {"order_id":15,"customer_id":16,"amount":"48.75","ordered_at":"2024-01-23T12:00:00.000","order_date":"2024-01-23","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":15}"}
+            - {"order_id":16,"customer_id":17,"amount":"52.00","ordered_at":"2024-01-25T00:00:00.000","order_date":"2024-01-25","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":16}"}
+            - {"order_id":17,"customer_id":18,"amount":"55.25","ordered_at":"2024-01-26T12:00:00.000","order_date":"2024-01-26","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":17}"}
+            - {"order_id":18,"customer_id":19,"amount":"58.50","ordered_at":"2024-01-28T00:00:00.000","order_date":"2024-01-28","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":18}"}
+            - {"order_id":19,"customer_id":20,"amount":"61.75","ordered_at":"2024-01-29T12:00:00.000","order_date":"2024-01-29","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":19}"}
+            - {"order_id":20,"customer_id":1,"amount":"65.00","ordered_at":"2024-01-31T00:00:00.000","order_date":"2024-01-31","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":20}"}
+            - {"order_id":21,"customer_id":2,"amount":"68.25","ordered_at":"2024-02-01T12:00:00.000","order_date":"2024-02-01","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":21}"}
+            - {"order_id":22,"customer_id":3,"amount":"71.50","ordered_at":"2024-02-03T00:00:00.000","order_date":"2024-02-03","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":22}"}
+            - {"order_id":23,"customer_id":4,"amount":"74.75","ordered_at":"2024-02-04T12:00:00.000","order_date":"2024-02-04","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":23}"}
+            - {"order_id":24,"customer_id":5,"amount":"78.00","ordered_at":"2024-02-06T00:00:00.000","order_date":"2024-02-06","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":24}"}
+            - {"order_id":25,"customer_id":6,"amount":"81.25","ordered_at":"2024-02-07T12:00:00.000","order_date":"2024-02-07","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":25}"}
+            - {"order_id":26,"customer_id":7,"amount":"84.50","ordered_at":"2024-02-09T00:00:00.000","order_date":"2024-02-09","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":26}"}
+            - {"order_id":27,"customer_id":8,"amount":"87.75","ordered_at":"2024-02-10T12:00:00.000","order_date":"2024-02-10","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":27}"}
+            - {"order_id":28,"customer_id":9,"amount":"91.00","ordered_at":"2024-02-12T00:00:00.000","order_date":"2024-02-12","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":28}"}
+            - {"order_id":29,"customer_id":10,"amount":"94.25","ordered_at":"2024-02-13T12:00:00.000","order_date":"2024-02-13","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":29}"}
+            - {"order_id":30,"customer_id":11,"amount":"97.50","ordered_at":"2024-02-15T00:00:00.000","order_date":"2024-02-15","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":30}"}
+            - {"order_id":31,"customer_id":12,"amount":"100.75","ordered_at":"2024-02-16T12:00:00.000","order_date":"2024-02-16","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":31}"}
+            - {"order_id":32,"customer_id":13,"amount":"104.00","ordered_at":"2024-02-18T00:00:00.000","order_date":"2024-02-18","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":32}"}
+            - {"order_id":33,"customer_id":14,"amount":"107.25","ordered_at":"2024-02-19T12:00:00.000","order_date":"2024-02-19","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":33}"}
+            - {"order_id":34,"customer_id":15,"amount":"110.50","ordered_at":"2024-02-21T00:00:00.000","order_date":"2024-02-21","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":34}"}
+            - {"order_id":35,"customer_id":16,"amount":"113.75","ordered_at":"2024-02-22T12:00:00.000","order_date":"2024-02-22","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":35}"}
+            - {"order_id":36,"customer_id":17,"amount":"117.00","ordered_at":"2024-02-24T00:00:00.000","order_date":"2024-02-24","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":36}"}
+            - {"order_id":37,"customer_id":18,"amount":"120.25","ordered_at":"2024-02-25T12:00:00.000","order_date":"2024-02-25","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":37}"}
+            - {"order_id":38,"customer_id":19,"amount":"123.50","ordered_at":"2024-02-27T00:00:00.000","order_date":"2024-02-27","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":38}"}
+            - {"order_id":39,"customer_id":20,"amount":"126.75","ordered_at":"2024-02-28T12:00:00.000","order_date":"2024-02-28","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":39}"}
+            - {"order_id":40,"customer_id":1,"amount":"130.00","ordered_at":"2024-03-01T00:00:00.000","order_date":"2024-03-01","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":40}"}
+            - {"order_id":41,"customer_id":2,"amount":"133.25","ordered_at":"2024-03-02T12:00:00.000","order_date":"2024-03-02","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":41}"}
+            - {"order_id":42,"customer_id":3,"amount":"136.50","ordered_at":"2024-03-04T00:00:00.000","order_date":"2024-03-04","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":42}"}
+            - {"order_id":43,"customer_id":4,"amount":"139.75","ordered_at":"2024-03-05T12:00:00.000","order_date":"2024-03-05","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":43}"}
+            - {"order_id":44,"customer_id":5,"amount":"143.00","ordered_at":"2024-03-07T00:00:00.000","order_date":"2024-03-07","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":44}"}
+            - {"order_id":45,"customer_id":6,"amount":"146.25","ordered_at":"2024-03-08T12:00:00.000","order_date":"2024-03-08","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":45}"}
+            - {"order_id":46,"customer_id":7,"amount":"149.50","ordered_at":"2024-03-10T00:00:00.000","order_date":"2024-03-10","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":46}"}
+            - {"order_id":47,"customer_id":8,"amount":"152.75","ordered_at":"2024-03-11T12:00:00.000","order_date":"2024-03-11","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":47}"}
+            - {"order_id":48,"customer_id":9,"amount":"156.00","ordered_at":"2024-03-13T00:00:00.000","order_date":"2024-03-13","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":48}"}
+            - {"order_id":49,"customer_id":10,"amount":"159.25","ordered_at":"2024-03-14T12:00:00.000","order_date":"2024-03-14","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":49}"}
+            - {"order_id":50,"customer_id":11,"amount":"162.50","ordered_at":"2024-03-16T00:00:00.000","order_date":"2024-03-16","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":50}"}
+            - {"order_id":51,"customer_id":12,"amount":"165.75","ordered_at":"2024-03-17T12:00:00.000","order_date":"2024-03-17","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":51}"}
+            - {"order_id":52,"customer_id":13,"amount":"169.00","ordered_at":"2024-03-19T00:00:00.000","order_date":"2024-03-19","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":52}"}
+            - {"order_id":53,"customer_id":14,"amount":"172.25","ordered_at":"2024-03-20T12:00:00.000","order_date":"2024-03-20","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":53}"}
+            - {"order_id":54,"customer_id":15,"amount":"175.50","ordered_at":"2024-03-22T00:00:00.000","order_date":"2024-03-22","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":54}"}
+            - {"order_id":55,"customer_id":16,"amount":"178.75","ordered_at":"2024-03-23T12:00:00.000","order_date":"2024-03-23","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":55}"}
+            - {"order_id":56,"customer_id":17,"amount":"182.00","ordered_at":"2024-03-25T00:00:00.000","order_date":"2024-03-25","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":56}"}
+            - {"order_id":57,"customer_id":18,"amount":"185.25","ordered_at":"2024-03-26T12:00:00.000","order_date":"2024-03-26","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":57}"}
+            - {"order_id":58,"customer_id":19,"amount":"188.50","ordered_at":"2024-03-28T00:00:00.000","order_date":"2024-03-28","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":58}"}
+            - {"order_id":59,"customer_id":20,"amount":"191.75","ordered_at":"2024-03-29T12:00:00.000","order_date":"2024-03-29","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":59}"}
+            - {"order_id":60,"customer_id":1,"amount":"195.00","ordered_at":"2024-03-31T00:00:00.000","order_date":"2024-03-31","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":60}"}
+            - {"order_id":61,"customer_id":2,"amount":"198.25","ordered_at":"2024-04-01T12:00:00.000","order_date":"2024-04-01","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":61}"}
+            - {"order_id":62,"customer_id":3,"amount":"201.50","ordered_at":"2024-04-03T00:00:00.000","order_date":"2024-04-03","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":62}"}
+            - {"order_id":63,"customer_id":4,"amount":"204.75","ordered_at":"2024-04-04T12:00:00.000","order_date":"2024-04-04","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":63}"}
+            - {"order_id":64,"customer_id":5,"amount":"208.00","ordered_at":"2024-04-06T00:00:00.000","order_date":"2024-04-06","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":64}"}
+            - {"order_id":65,"customer_id":6,"amount":"211.25","ordered_at":"2024-04-07T12:00:00.000","order_date":"2024-04-07","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":65}"}
+            - {"order_id":66,"customer_id":7,"amount":"214.50","ordered_at":"2024-04-09T00:00:00.000","order_date":"2024-04-09","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":66}"}
+            - {"order_id":67,"customer_id":8,"amount":"217.75","ordered_at":"2024-04-10T12:00:00.000","order_date":"2024-04-10","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":67}"}
+            - {"order_id":68,"customer_id":9,"amount":"221.00","ordered_at":"2024-04-12T00:00:00.000","order_date":"2024-04-12","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":68}"}
+            - {"order_id":69,"customer_id":10,"amount":"224.25","ordered_at":"2024-04-13T12:00:00.000","order_date":"2024-04-13","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":69}"}
+            - {"order_id":70,"customer_id":11,"amount":"227.50","ordered_at":"2024-04-15T00:00:00.000","order_date":"2024-04-15","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":70}"}
+            - {"order_id":71,"customer_id":12,"amount":"230.75","ordered_at":"2024-04-16T12:00:00.000","order_date":"2024-04-16","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":71}"}
+            - {"order_id":72,"customer_id":13,"amount":"234.00","ordered_at":"2024-04-18T00:00:00.000","order_date":"2024-04-18","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":72}"}
+            - {"order_id":73,"customer_id":14,"amount":"237.25","ordered_at":"2024-04-19T12:00:00.000","order_date":"2024-04-19","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":73}"}
+            - {"order_id":74,"customer_id":15,"amount":"240.50","ordered_at":"2024-04-21T00:00:00.000","order_date":"2024-04-21","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":74}"}
+            - {"order_id":75,"customer_id":16,"amount":"243.75","ordered_at":"2024-04-22T12:00:00.000","order_date":"2024-04-22","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":75}"}
+            - {"order_id":76,"customer_id":17,"amount":"247.00","ordered_at":"2024-04-24T00:00:00.000","order_date":"2024-04-24","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":76}"}
+            - {"order_id":77,"customer_id":18,"amount":"250.25","ordered_at":"2024-04-25T12:00:00.000","order_date":"2024-04-25","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":77}"}
+            - {"order_id":78,"customer_id":19,"amount":"253.50","ordered_at":"2024-04-27T00:00:00.000","order_date":"2024-04-27","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":78}"}
+            - {"order_id":79,"customer_id":20,"amount":"256.75","ordered_at":"2024-04-28T12:00:00.000","order_date":"2024-04-28","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":79}"}
+            - {"order_id":80,"customer_id":1,"amount":"260.00","ordered_at":"2024-04-30T00:00:00.000","order_date":"2024-04-30","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":80}"}
+            - {"order_id":81,"customer_id":2,"amount":"263.25","ordered_at":"2024-05-01T12:00:00.000","order_date":"2024-05-01","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":81}"}
+            - {"order_id":82,"customer_id":3,"amount":"266.50","ordered_at":"2024-05-03T00:00:00.000","order_date":"2024-05-03","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":82}"}
+            - {"order_id":83,"customer_id":4,"amount":"269.75","ordered_at":"2024-05-04T12:00:00.000","order_date":"2024-05-04","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":83}"}
+            - {"order_id":84,"customer_id":5,"amount":"273.00","ordered_at":"2024-05-06T00:00:00.000","order_date":"2024-05-06","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":84}"}
+            - {"order_id":85,"customer_id":6,"amount":"276.25","ordered_at":"2024-05-07T12:00:00.000","order_date":"2024-05-07","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":85}"}
+            - {"order_id":86,"customer_id":7,"amount":"279.50","ordered_at":"2024-05-09T00:00:00.000","order_date":"2024-05-09","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":86}"}
+            - {"order_id":87,"customer_id":8,"amount":"282.75","ordered_at":"2024-05-10T12:00:00.000","order_date":"2024-05-10","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":87}"}
+            - {"order_id":88,"customer_id":9,"amount":"286.00","ordered_at":"2024-05-12T00:00:00.000","order_date":"2024-05-12","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":88}"}
+            - {"order_id":89,"customer_id":10,"amount":"289.25","ordered_at":"2024-05-13T12:00:00.000","order_date":"2024-05-13","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":89}"}
+            - {"order_id":90,"customer_id":11,"amount":"292.50","ordered_at":"2024-05-15T00:00:00.000","order_date":"2024-05-15","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":90}"}
+            - {"order_id":91,"customer_id":12,"amount":"295.75","ordered_at":"2024-05-16T12:00:00.000","order_date":"2024-05-16","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":91}"}
+            - {"order_id":92,"customer_id":13,"amount":"299.00","ordered_at":"2024-05-18T00:00:00.000","order_date":"2024-05-18","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":92}"}
+            - {"order_id":93,"customer_id":14,"amount":"302.25","ordered_at":"2024-05-19T12:00:00.000","order_date":"2024-05-19","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":93}"}
+            - {"order_id":94,"customer_id":15,"amount":"305.50","ordered_at":"2024-05-21T00:00:00.000","order_date":"2024-05-21","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":94}"}
+            - {"order_id":95,"customer_id":16,"amount":"308.75","ordered_at":"2024-05-22T12:00:00.000","order_date":"2024-05-22","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":95}"}
+            - {"order_id":96,"customer_id":17,"amount":"312.00","ordered_at":"2024-05-24T00:00:00.000","order_date":"2024-05-24","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":96}"}
+            - {"order_id":97,"customer_id":18,"amount":"315.25","ordered_at":"2024-05-25T12:00:00.000","order_date":"2024-05-25","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":97}"}
+            - {"order_id":98,"customer_id":19,"amount":"318.50","ordered_at":"2024-05-27T00:00:00.000","order_date":"2024-05-27","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":98}"}
+            - {"order_id":99,"customer_id":20,"amount":"321.75","ordered_at":"2024-05-28T12:00:00.000","order_date":"2024-05-28","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":99}"}
+            - {"order_id":100,"customer_id":1,"amount":"325.00","ordered_at":"2024-05-30T00:00:00.000","order_date":"2024-05-30","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":100}"}
+            - {"order_id":101,"customer_id":2,"amount":"328.25","ordered_at":"2024-05-31T12:00:00.000","order_date":"2024-05-31","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":101}"}
+            - {"order_id":102,"customer_id":3,"amount":"331.50","ordered_at":"2024-06-02T00:00:00.000","order_date":"2024-06-02","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":102}"}
+            - {"order_id":103,"customer_id":4,"amount":"334.75","ordered_at":"2024-06-03T12:00:00.000","order_date":"2024-06-03","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":103}"}
+            - {"order_id":104,"customer_id":5,"amount":"338.00","ordered_at":"2024-06-05T00:00:00.000","order_date":"2024-06-05","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":104}"}
+            - {"order_id":105,"customer_id":6,"amount":"341.25","ordered_at":"2024-06-06T12:00:00.000","order_date":"2024-06-06","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":105}"}
+            - {"order_id":106,"customer_id":7,"amount":"344.50","ordered_at":"2024-06-08T00:00:00.000","order_date":"2024-06-08","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":106}"}
+            - {"order_id":107,"customer_id":8,"amount":"347.75","ordered_at":"2024-06-09T12:00:00.000","order_date":"2024-06-09","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":107}"}
+            - {"order_id":108,"customer_id":9,"amount":"351.00","ordered_at":"2024-06-11T00:00:00.000","order_date":"2024-06-11","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":108}"}
+            - {"order_id":109,"customer_id":10,"amount":"354.25","ordered_at":"2024-06-12T12:00:00.000","order_date":"2024-06-12","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":109}"}
+            - {"order_id":110,"customer_id":11,"amount":"357.50","ordered_at":"2024-06-14T00:00:00.000","order_date":"2024-06-14","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":110}"}
+            - {"order_id":111,"customer_id":12,"amount":"360.75","ordered_at":"2024-06-15T12:00:00.000","order_date":"2024-06-15","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":111}"}
+            - {"order_id":112,"customer_id":13,"amount":"364.00","ordered_at":"2024-06-17T00:00:00.000","order_date":"2024-06-17","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":112}"}
+            - {"order_id":113,"customer_id":14,"amount":"367.25","ordered_at":"2024-06-18T12:00:00.000","order_date":"2024-06-18","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":113}"}
+            - {"order_id":114,"customer_id":15,"amount":"370.50","ordered_at":"2024-06-20T00:00:00.000","order_date":"2024-06-20","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":114}"}
+            - {"order_id":115,"customer_id":16,"amount":"373.75","ordered_at":"2024-06-21T12:00:00.000","order_date":"2024-06-21","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":115}"}
+            - {"order_id":116,"customer_id":17,"amount":"377.00","ordered_at":"2024-06-23T00:00:00.000","order_date":"2024-06-23","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":116}"}
+            - {"order_id":117,"customer_id":18,"amount":"380.25","ordered_at":"2024-06-24T12:00:00.000","order_date":"2024-06-24","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":117}"}
+            - {"order_id":118,"customer_id":19,"amount":"383.50","ordered_at":"2024-06-26T00:00:00.000","order_date":"2024-06-26","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":118}"}
+            - {"order_id":119,"customer_id":20,"amount":"386.75","ordered_at":"2024-06-27T12:00:00.000","order_date":"2024-06-27","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":119}"}
+            - {"order_id":120,"customer_id":1,"amount":"390.00","ordered_at":"2024-06-29T00:00:00.000","order_date":"2024-06-29","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":120}"}
+            - {"order_id":121,"customer_id":2,"amount":"393.25","ordered_at":"2024-06-30T12:00:00.000","order_date":"2024-06-30","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":121}"}
+            - {"order_id":122,"customer_id":3,"amount":"396.50","ordered_at":"2024-07-02T00:00:00.000","order_date":"2024-07-02","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":122}"}
+            - {"order_id":123,"customer_id":4,"amount":"399.75","ordered_at":"2024-07-03T12:00:00.000","order_date":"2024-07-03","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":123}"}
+            - {"order_id":124,"customer_id":5,"amount":"403.00","ordered_at":"2024-07-05T00:00:00.000","order_date":"2024-07-05","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":124}"}
+            - {"order_id":125,"customer_id":6,"amount":"406.25","ordered_at":"2024-07-06T12:00:00.000","order_date":"2024-07-06","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":125}"}
+            - {"order_id":126,"customer_id":7,"amount":"409.50","ordered_at":"2024-07-08T00:00:00.000","order_date":"2024-07-08","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":126}"}
+            - {"order_id":127,"customer_id":8,"amount":"412.75","ordered_at":"2024-07-09T12:00:00.000","order_date":"2024-07-09","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":127}"}
+            - {"order_id":128,"customer_id":9,"amount":"416.00","ordered_at":"2024-07-11T00:00:00.000","order_date":"2024-07-11","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":128}"}
+            - {"order_id":129,"customer_id":10,"amount":"419.25","ordered_at":"2024-07-12T12:00:00.000","order_date":"2024-07-12","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":129}"}
+            - {"order_id":130,"customer_id":11,"amount":"422.50","ordered_at":"2024-07-14T00:00:00.000","order_date":"2024-07-14","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":130}"}
+            - {"order_id":131,"customer_id":12,"amount":"425.75","ordered_at":"2024-07-15T12:00:00.000","order_date":"2024-07-15","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":131}"}
+            - {"order_id":132,"customer_id":13,"amount":"429.00","ordered_at":"2024-07-17T00:00:00.000","order_date":"2024-07-17","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":132}"}
+            - {"order_id":133,"customer_id":14,"amount":"432.25","ordered_at":"2024-07-18T12:00:00.000","order_date":"2024-07-18","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":133}"}
+            - {"order_id":134,"customer_id":15,"amount":"435.50","ordered_at":"2024-07-20T00:00:00.000","order_date":"2024-07-20","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":134}"}
+            - {"order_id":135,"customer_id":16,"amount":"438.75","ordered_at":"2024-07-21T12:00:00.000","order_date":"2024-07-21","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":135}"}
+            - {"order_id":136,"customer_id":17,"amount":"442.00","ordered_at":"2024-07-23T00:00:00.000","order_date":"2024-07-23","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":136}"}
+            - {"order_id":137,"customer_id":18,"amount":"445.25","ordered_at":"2024-07-24T12:00:00.000","order_date":"2024-07-24","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":137}"}
+            - {"order_id":138,"customer_id":19,"amount":"448.50","ordered_at":"2024-07-26T00:00:00.000","order_date":"2024-07-26","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":138}"}
+            - {"order_id":139,"customer_id":20,"amount":"451.75","ordered_at":"2024-07-27T12:00:00.000","order_date":"2024-07-27","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":139}"}
+            - {"order_id":140,"customer_id":1,"amount":"455.00","ordered_at":"2024-07-29T00:00:00.000","order_date":"2024-07-29","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":140}"}
+            - {"order_id":141,"customer_id":2,"amount":"458.25","ordered_at":"2024-07-30T12:00:00.000","order_date":"2024-07-30","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":141}"}
+            - {"order_id":142,"customer_id":3,"amount":"461.50","ordered_at":"2024-08-01T00:00:00.000","order_date":"2024-08-01","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":142}"}
+            - {"order_id":143,"customer_id":4,"amount":"464.75","ordered_at":"2024-08-02T12:00:00.000","order_date":"2024-08-02","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":143}"}
+            - {"order_id":144,"customer_id":5,"amount":"468.00","ordered_at":"2024-08-04T00:00:00.000","order_date":"2024-08-04","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":144}"}
+            - {"order_id":145,"customer_id":6,"amount":"471.25","ordered_at":"2024-08-05T12:00:00.000","order_date":"2024-08-05","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":145}"}
+            - {"order_id":146,"customer_id":7,"amount":"474.50","ordered_at":"2024-08-07T00:00:00.000","order_date":"2024-08-07","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":146}"}
+            - {"order_id":147,"customer_id":8,"amount":"477.75","ordered_at":"2024-08-08T12:00:00.000","order_date":"2024-08-08","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":147}"}
+            - {"order_id":148,"customer_id":9,"amount":"481.00","ordered_at":"2024-08-10T00:00:00.000","order_date":"2024-08-10","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":148}"}
+            - {"order_id":149,"customer_id":10,"amount":"484.25","ordered_at":"2024-08-11T12:00:00.000","order_date":"2024-08-11","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":149}"}
+            - {"order_id":150,"customer_id":11,"amount":"487.50","ordered_at":"2024-08-13T00:00:00.000","order_date":"2024-08-13","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":150}"}
+            - {"order_id":151,"customer_id":12,"amount":"490.75","ordered_at":"2024-08-14T12:00:00.000","order_date":"2024-08-14","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":151}"}
+            - {"order_id":152,"customer_id":13,"amount":"494.00","ordered_at":"2024-08-16T00:00:00.000","order_date":"2024-08-16","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":152}"}
+            - {"order_id":153,"customer_id":14,"amount":"497.25","ordered_at":"2024-08-17T12:00:00.000","order_date":"2024-08-17","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":153}"}
+            - {"order_id":154,"customer_id":15,"amount":"500.50","ordered_at":"2024-08-19T00:00:00.000","order_date":"2024-08-19","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":154}"}
+            - {"order_id":155,"customer_id":16,"amount":"503.75","ordered_at":"2024-08-20T12:00:00.000","order_date":"2024-08-20","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":155}"}
+            - {"order_id":156,"customer_id":17,"amount":"507.00","ordered_at":"2024-08-22T00:00:00.000","order_date":"2024-08-22","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":156}"}
+            - {"order_id":157,"customer_id":18,"amount":"510.25","ordered_at":"2024-08-23T12:00:00.000","order_date":"2024-08-23","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":157}"}
+            - {"order_id":158,"customer_id":19,"amount":"513.50","ordered_at":"2024-08-25T00:00:00.000","order_date":"2024-08-25","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":158}"}
+            - {"order_id":159,"customer_id":20,"amount":"516.75","ordered_at":"2024-08-26T12:00:00.000","order_date":"2024-08-26","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":159}"}
+            - {"order_id":160,"customer_id":1,"amount":"520.00","ordered_at":"2024-08-28T00:00:00.000","order_date":"2024-08-28","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":160}"}
+            - {"order_id":161,"customer_id":2,"amount":"523.25","ordered_at":"2024-08-29T12:00:00.000","order_date":"2024-08-29","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":161}"}
+            - {"order_id":162,"customer_id":3,"amount":"526.50","ordered_at":"2024-08-31T00:00:00.000","order_date":"2024-08-31","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":162}"}
+            - {"order_id":163,"customer_id":4,"amount":"529.75","ordered_at":"2024-09-01T12:00:00.000","order_date":"2024-09-01","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":163}"}
+            - {"order_id":164,"customer_id":5,"amount":"533.00","ordered_at":"2024-09-03T00:00:00.000","order_date":"2024-09-03","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":164}"}
+            - {"order_id":165,"customer_id":6,"amount":"536.25","ordered_at":"2024-09-04T12:00:00.000","order_date":"2024-09-04","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":165}"}
+            - {"order_id":166,"customer_id":7,"amount":"539.50","ordered_at":"2024-09-06T00:00:00.000","order_date":"2024-09-06","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":166}"}
+            - {"order_id":167,"customer_id":8,"amount":"542.75","ordered_at":"2024-09-07T12:00:00.000","order_date":"2024-09-07","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":167}"}
+            - {"order_id":168,"customer_id":9,"amount":"546.00","ordered_at":"2024-09-09T00:00:00.000","order_date":"2024-09-09","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":168}"}
+            - {"order_id":169,"customer_id":10,"amount":"549.25","ordered_at":"2024-09-10T12:00:00.000","order_date":"2024-09-10","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":169}"}
+            - {"order_id":170,"customer_id":11,"amount":"552.50","ordered_at":"2024-09-12T00:00:00.000","order_date":"2024-09-12","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":170}"}
+            - {"order_id":171,"customer_id":12,"amount":"555.75","ordered_at":"2024-09-13T12:00:00.000","order_date":"2024-09-13","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":171}"}
+            - {"order_id":172,"customer_id":13,"amount":"559.00","ordered_at":"2024-09-15T00:00:00.000","order_date":"2024-09-15","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":172}"}
+            - {"order_id":173,"customer_id":14,"amount":"562.25","ordered_at":"2024-09-16T12:00:00.000","order_date":"2024-09-16","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":173}"}
+            - {"order_id":174,"customer_id":15,"amount":"565.50","ordered_at":"2024-09-18T00:00:00.000","order_date":"2024-09-18","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":174}"}
+            - {"order_id":175,"customer_id":16,"amount":"568.75","ordered_at":"2024-09-19T12:00:00.000","order_date":"2024-09-19","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":175}"}
+            - {"order_id":176,"customer_id":17,"amount":"572.00","ordered_at":"2024-09-21T00:00:00.000","order_date":"2024-09-21","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":176}"}
+            - {"order_id":177,"customer_id":18,"amount":"575.25","ordered_at":"2024-09-22T12:00:00.000","order_date":"2024-09-22","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":177}"}
+            - {"order_id":178,"customer_id":19,"amount":"578.50","ordered_at":"2024-09-24T00:00:00.000","order_date":"2024-09-24","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":178}"}
+            - {"order_id":179,"customer_id":20,"amount":"581.75","ordered_at":"2024-09-25T12:00:00.000","order_date":"2024-09-25","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":179}"}
+            - {"order_id":180,"customer_id":1,"amount":"585.00","ordered_at":"2024-09-27T00:00:00.000","order_date":"2024-09-27","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":180}"}
+            - {"order_id":181,"customer_id":2,"amount":"588.25","ordered_at":"2024-09-28T12:00:00.000","order_date":"2024-09-28","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":181}"}
+            - {"order_id":182,"customer_id":3,"amount":"591.50","ordered_at":"2024-09-30T00:00:00.000","order_date":"2024-09-30","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":182}"}
+            - {"order_id":183,"customer_id":4,"amount":"594.75","ordered_at":"2024-10-01T12:00:00.000","order_date":"2024-10-01","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":183}"}
+            - {"order_id":184,"customer_id":5,"amount":"598.00","ordered_at":"2024-10-03T00:00:00.000","order_date":"2024-10-03","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":184}"}
+            - {"order_id":185,"customer_id":6,"amount":"601.25","ordered_at":"2024-10-04T12:00:00.000","order_date":"2024-10-04","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":185}"}
+            - {"order_id":186,"customer_id":7,"amount":"604.50","ordered_at":"2024-10-06T00:00:00.000","order_date":"2024-10-06","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":186}"}
+            - {"order_id":187,"customer_id":8,"amount":"607.75","ordered_at":"2024-10-07T12:00:00.000","order_date":"2024-10-07","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":187}"}
+            - {"order_id":188,"customer_id":9,"amount":"611.00","ordered_at":"2024-10-09T00:00:00.000","order_date":"2024-10-09","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":188}"}
+            - {"order_id":189,"customer_id":10,"amount":"614.25","ordered_at":"2024-10-10T12:00:00.000","order_date":"2024-10-10","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":189}"}
+            - {"order_id":190,"customer_id":11,"amount":"617.50","ordered_at":"2024-10-12T00:00:00.000","order_date":"2024-10-12","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":190}"}
+            - {"order_id":191,"customer_id":12,"amount":"620.75","ordered_at":"2024-10-13T12:00:00.000","order_date":"2024-10-13","tags":["b","c"],"meta":"{\"channel\":\"web\",\"n\":191}"}
+            - {"order_id":192,"customer_id":13,"amount":"624.00","ordered_at":"2024-10-15T00:00:00.000","order_date":"2024-10-15","tags":["c","vip"],"meta":"{\"channel\":\"app\",\"n\":192}"}
+            - {"order_id":193,"customer_id":14,"amount":"627.25","ordered_at":"2024-10-16T12:00:00.000","order_date":"2024-10-16","tags":["vip","promo"],"meta":"{\"channel\":\"web\",\"n\":193}"}
+            - {"order_id":194,"customer_id":15,"amount":"630.50","ordered_at":"2024-10-18T00:00:00.000","order_date":"2024-10-18","tags":["promo","a"],"meta":"{\"channel\":\"app\",\"n\":194}"}
+            - {"order_id":195,"customer_id":16,"amount":"633.75","ordered_at":"2024-10-19T12:00:00.000","order_date":"2024-10-19","tags":["a","b"],"meta":"{\"channel\":\"web\",\"n\":195}"}
+            - {"order_id":196,"customer_id":17,"amount":"637.00","ordered_at":"2024-10-21T00:00:00.000","order_date":"2024-10-21","tags":["b","c"],"meta":"{\"channel\":\"app\",\"n\":196}"}
+            - {"order_id":197,"customer_id":18,"amount":"640.25","ordered_at":"2024-10-22T12:00:00.000","order_date":"2024-10-22","tags":["c","vip"],"meta":"{\"channel\":\"web\",\"n\":197}"}
+            - {"order_id":198,"customer_id":19,"amount":"643.50","ordered_at":"2024-10-24T00:00:00.000","order_date":"2024-10-24","tags":["vip","promo"],"meta":"{\"channel\":\"app\",\"n\":198}"}
+            - {"order_id":199,"customer_id":20,"amount":"646.75","ordered_at":"2024-10-25T12:00:00.000","order_date":"2024-10-25","tags":["promo","a"],"meta":"{\"channel\":\"web\",\"n\":199}"}
+            - {"order_id":200,"customer_id":1,"amount":"650.00","ordered_at":"2024-10-27T00:00:00.000","order_date":"2024-10-27","tags":["a","b"],"meta":"{\"channel\":\"app\",\"n\":200}"}
+        - id: dim_customers
+          metadata:
+            description: Customer dimension
+          columns:
+            - {name: customer_id, type: INT64, mode: REQUIRED}
+            - {name: name, type: STRING}
+            - {name: country, type: STRING}
+          data:
+            - {"customer_id":1,"name":"Customer 1","country":"US"}
+            - {"customer_id":2,"name":"Customer 2","country":"DE"}
+            - {"customer_id":3,"name":"Customer 3","country":"JP"}
+            - {"customer_id":4,"name":"Customer 4","country":null}
+            - {"customer_id":5,"name":"Customer 5","country":"US"}
+            - {"customer_id":6,"name":"Customer 6","country":"DE"}
+            - {"customer_id":7,"name":"Customer 7","country":"JP"}
+            - {"customer_id":8,"name":"Customer 8","country":null}
+            - {"customer_id":9,"name":"Customer 9","country":"US"}
+            - {"customer_id":10,"name":"Customer 10","country":"DE"}
+            - {"customer_id":11,"name":"Customer 11","country":"JP"}
+            - {"customer_id":12,"name":"Customer 12","country":null}
+            - {"customer_id":13,"name":"Customer 13","country":"US"}
+            - {"customer_id":14,"name":"Customer 14","country":"DE"}
+            - {"customer_id":15,"name":"Customer 15","country":"JP"}
+            - {"customer_id":16,"name":"Customer 16","country":null}
+            - {"customer_id":17,"name":"Customer 17","country":"US"}
+            - {"customer_id":18,"name":"Customer 18","country":"DE"}
+            - {"customer_id":19,"name":"Customer 19","country":"JP"}
+            - {"customer_id":20,"name":"Customer 20","country":null}

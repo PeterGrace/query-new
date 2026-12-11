@@ -1,0 +1,92 @@
+# The unit suite and the migration files check, on every PR and on the merge
+# queue (DAT-1362). The unit suite needs no database or network; the
+# migrations check also migrates a service Postgres as a non-superuser
+# (DAT-1599), then runs the org-deletion DB suites on it (DAT-2008).
+# evals.yml also runs npm test, but only for PRs touching agent, db or eval paths.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  # fork-ci.yml, on a contributor's fork.
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A PR's newer push cancels its older run. Every other run (main pushes, queue
+# groups) gets its own group: one shared group would keep only the newest
+# pending run, so a burst of merges would leave some main commits untested.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+
+  migrations-check:
+    runs-on: ubuntu-latest
+    # For the non-superuser migrate step (DAT-1599) and the DB suites after it.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      # Node built-ins only: --check returns before pg or dotenv are imported.
+      - name: Validate migration files
+        run: node scripts/migrate.mjs --check
+      - run: npm ci
+      # A production database role is usually not a superuser (RDS's master user
+      # isn't); a migration that needs one (0084's 42501, #565) fails here
+      # instead. See docs/DEBUGGING.md.
+      - name: Migrate as a non-superuser with production-like privileges
+        env:
+          ADMIN_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: node scripts/db/non-superuser-check.mjs migrations_check
+      # Every ORG_DELETION_DB_TESTS, SHARE_LINK_DB_TESTS and MONITOR_DB_TESTS suite, as query_owner
+      # on the database the step above migrated. deletion.db.test.ts fails while an org_id table has
+      # no row in its seed(), so a new one can't merge unseeded (DAT-2008).
+      # One file at a time: run in parallel, reapply-deletions and
+      # deleted-account-writes fail intermittently on each other's rows.
+      - name: Org deletion DB tests
+        env:
+          DATABASE_URL: postgres://query_owner:query_owner@127.0.0.1:5432/migrations_check
+          DATABASE_SSL: 'false'
+          ORG_DELETION_DB_TESTS: '1'
+          SHARE_LINK_DB_TESTS: '1'
+          MONITOR_DB_TESTS: '1'
+        run: |
+          files=$(git grep -l -e ORG_DELETION_DB_TESTS -e SHARE_LINK_DB_TESTS -e MONITOR_DB_TESTS -- '*.db.test.ts')
+          test -n "$files" # with no files, vitest would run the whole unit suite instead
+          npx vitest run --no-file-parallelism $files
+      # The Acme Freight sample data loads on PostgreSQL and gives the figures the Snowflake
+      # warehouse is verified with (DAT-2162). In a database of its own, which the test creates
+      # and drops.
+      - name: Sample data on PostgreSQL
+        env:
+          SAMPLE_DATA_DB_TESTS: '1'
+          SAMPLE_DATA_ADMIN_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+        run: npx vitest run src/lib/sample-data/postgres.db.test.ts

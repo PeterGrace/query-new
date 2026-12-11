@@ -1,0 +1,35 @@
+# Lints the files a pull request changes, and fails only on errors it adds
+# (scripts/lint-changed.mjs). Some files carry older react-hooks errors: a PR
+# that touches one shouldn't answer for errors it didn't write, but a new error
+# still fails, and `npx eslint <file>` shows them all. Pull requests only, so it is not a merge-queue check (merge-queue.test.ts).
+# Needs no secrets, so it runs on PRs from forks.
+name: lint
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: ESLint on changed files, new errors only
+        # The checkout is the PR merged into the base branch's current head:
+        # HEAD^1 is that head, HEAD^2 the PR's head, so HEAD^1...HEAD^2 is the
+        # PR's own changes, never files the base branch changed meanwhile. Each
+        # changed file is linted as merged and as it is at HEAD^1.
+        run: node scripts/lint-changed.mjs HEAD^1 HEAD^2

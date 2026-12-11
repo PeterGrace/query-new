@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+# A packs directory checked out into the context brings its own.
+**/.git
+.gitignore
+.env*
+!.env.local.example
+selfhost/.env*
+!selfhost/.env.example
+selfhost/*.sql
+Dockerfile
+.dockerignore
+README.md
+.DS_Store
+*.log

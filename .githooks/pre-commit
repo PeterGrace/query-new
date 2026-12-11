@@ -1,0 +1,5 @@
+#!/bin/sh
+# Security review of the staged changes. Installed by npm's prepare script
+# (core.hooksPath=.githooks); SECURITY_AUDIT_ON_COMMIT=0 turns it off. See CLAUDE.md.
+command -v node >/dev/null 2>&1 || { echo 'security-audit: node not found; commit not reviewed' >&2; [ "$SECURITY_AUDIT_STRICT" = 1 ] && exit 1; exit 0; }
+exec node scripts/security-audit-prepush.mjs --staged

@@ -1,0 +1,108 @@
+# Acme Freight org pack: org.yaml
+#
+# A fictional freight forwarder on the Acme Freight sample warehouse
+# (packs/acme/warehouse, built by scripts/acme/generate.mjs). It is the
+# install the generic evals run against (DAT-1256): set
+# ORG_CONFIG_PACK=acme. Field reference: docs/ORG_CONFIG.md.
+#
+# The warehouse section points at a Snowflake account where an admin ran
+# packs/acme/warehouse/setup.sql. To reproduce it in your own account, change
+# account, username, warehouse and the secret ref.
+
+org:
+  id: acme
+  displayName: Acme Freight
+  # Who runs the eval and demo installs; a reproduction puts its own domain here.
+  allowedEmailDomains: [example.com]
+  starterQuestions:
+    - What was total revenue last quarter by region?
+    - How has Acme Connect MRR trended month over month this year?
+    - Which carriers had the worst on-time delivery rate last month?
+    - Which accounts have the largest overdue invoice balances?
+  settings:
+    sessionsDefaultVisibility: org
+
+auth:
+  providers:
+    # Behind an auth proxy that sets this header; takes effect only where
+    # the deployment sets AUTH_TRUSTED_HEADER.
+    - type: trusted-header
+      emailHeader: X-Auth-Request-Email
+    # Local development; production needs AUTH_DEV_LOGIN=true.
+    - type: dev
+
+branding:
+  productName: Acme Insights
+
+warehouse:
+  type: snowflake
+  account: myorg-myaccount
+  # Acme's own service user, never another org's: if that user has default secondary
+  # roles, a role granted to it reaches every one of that org's sessions. This one
+  # holds ACME_QUERY_RO only and has no secondary roles (packs/acme/warehouse/README.md).
+  # Its token is restricted to the role too.
+  username: ACME_QUERY_SVC
+  role: ACME_QUERY_RO
+  # Acme's own warehouse, never one another org uses: the role's OPERATE/MONITOR on a
+  # shared warehouse would show it that org's queries.
+  warehouse: ACME_QUERY_WH
+  database: ACME_FREIGHT
+  schema: MARTS
+  auth:
+    mode: pat
+    secretRef: env:SNOWFLAKE_ACME_TOKEN
+
+catalog:
+  answerSurface:
+    database: ACME_FREIGHT
+    defaultSchema: MARTS
+    schemas: [marts]
+  # Source extracts and the views over them: lineage, not answers.
+  excludeSchemas: [INFORMATION_SCHEMA, RAW, STAGING]
+  excludeSchemaNotes:
+    - schema: RAW
+      note: CRM and TMS extracts loaded unchanged (text columns, amounts in cents, test accounts included); use the MARTS table built from it
+    - schema: STAGING
+      note: typed views over RAW; use the MARTS table built from it
+  calendarTable: ACME_FREIGHT.MARTS.DIM_CALENDAR
+  qualifiedNameExample: acme_freight.staging.stg_tms__shipments
+  dataFlow: |-
+    RAW SOURCES (CRM accounts, TMS shipments, billing)
+        ↓
+    STAGING (stg_crm__*, stg_tms__*)
+        ↓
+    MARTS (dim_*, fct_*)
+        ↓
+    SEMANTIC CUBE (CUBE_REVENUE_DAILY)
+  joins:
+    - from: fct_shipments.account_id
+      to: dim_accounts.account_id
+    - from: fct_shipments.carrier_id
+      to: dim_carriers.carrier_id
+    - from: fct_invoices.account_id
+      to: dim_accounts.account_id
+    - from: fct_subscriptions.account_id
+      to: dim_accounts.account_id
+    - from: fct_shipments.delivered_date
+      to: dim_calendar.date_day
+  joinExamples:
+    - title: On-time rate by carrier
+      sql: |-
+        SELECT c.carrier_name,
+               COUNT(*) AS delivered_shipments,
+               AVG(IFF(s.is_on_time, 1, 0)) AS on_time_rate
+        FROM acme_freight.marts.fct_shipments s
+        JOIN acme_freight.marts.dim_carriers c ON s.carrier_id = c.carrier_id
+        WHERE s.status = 'delivered'
+          AND NOT s.is_test_account
+        GROUP BY c.carrier_name
+  upstreamSources:
+    - name: CRM
+      description: accounts, segments, regions, sales owners
+    - name: TMS (transport management system)
+      description: shipments, carriers, lanes, delivery dates, charges and costs
+    - name: Billing
+      description: Acme Connect subscriptions and invoices
+
+doctrine:
+  defaultWindowDays: 30

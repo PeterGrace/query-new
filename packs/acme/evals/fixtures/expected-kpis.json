@@ -1,0 +1,112 @@
+{
+  "acme-account-plan-and-mrr": {
+    "account": "Harborview Health Group",
+    "plan": "Enterprise",
+    "mrr": 6000
+  },
+  "acme-active-customers": {
+    "active customers": 316
+  },
+  "acme-active-subscribers": {
+    "active subscribers": 161
+  },
+  "acme-bookings-last-month": {
+    "booked freight revenue": 3770446.78
+  },
+  "acme-churned-mrr-h1-2026": {
+    "churned mrr": 19540
+  },
+  "acme-claims-2025": {
+    "shipments with a claim": 99
+  },
+  "acme-current-arr": {
+    "arr": 2930640
+  },
+  "acme-current-mrr": {
+    "mrr": 244220
+  },
+  "acme-dashboard-current-mrr-kpi": {
+    "mrr": 244220
+  },
+  "acme-days-to-pay-2026": {
+    "average days to pay": 38.432415
+  },
+  "acme-delivered-shipments-2025": {
+    "delivered shipments": 10864
+  },
+  "acme-emea-revenue-2025": {
+    "total revenue": 6156135.66
+  },
+  "acme-enterprise-revenue-last-quarter": {
+    "total revenue": 4615717.23
+  },
+  "acme-freight-revenue-last-month": {
+    "freight revenue": 3511200.67
+  },
+  "acme-gross-margin-pct-2025": {
+    "gross margin percent": 0.163626
+  },
+  "acme-h1-2025-bookings-freight": {
+    "freight revenue": 8447718.78
+  },
+  "acme-mrr-end-of-2025": {
+    "mrr": 153460
+  },
+  "acme-net-new-mrr-last-quarter": {
+    "net new mrr": 32210
+  },
+  "acme-new-subscribers-2025": {
+    "new subscribers": 85
+  },
+  "acme-ocean-transit-days-this-year": {
+    "average transit days": 29.416353
+  },
+  "acme-on-time-rate-last-month": {
+    "on-time rate": 0.869588,
+    "on-time rate with test accounts": 0.865931
+  },
+  "acme-overdue-balance": {
+    "overdue balance": 491145.05
+  },
+  "acme-plan-vs-actual-ytd": {
+    "actual revenue": 27309078.56,
+    "plan revenue": 25637819
+  },
+  "acme-revenue-2025": {
+    "total revenue": 22002591.62
+  },
+  "acme-revenue-fy2026": {
+    "total revenue": 23248140.91
+  },
+  "acme-revenue-fy2027-q1": {
+    "total revenue": 7931714.23
+  },
+  "acme-revenue-last-quarter": {
+    "total revenue": 10675400.02
+  },
+  "acme-revenue-q3-2025": {
+    "total revenue": 5860036.46
+  },
+  "acme-revenue-week-of-2026-09-14": {
+    "total revenue": 800284.38
+  },
+  "acme-revenue-ytd": {
+    "total revenue": 27309078.56
+  },
+  "acme-shipments-last-7-days": {
+    "delivered shipments": 445
+  },
+  "acme-subscription-revenue-ytd": {
+    "subscription revenue": 1762513.08
+  },
+  "acme-top-lane-this-year": {
+    "origin city": "Shanghai",
+    "destination city": "Shenzhen"
+  },
+  "acme-top-overdue-account": {
+    "account": "Granite Health LLC"
+  },
+  "acme-worst-mode-on-time-last-month": {
+    "mode": "Ocean"
+  }
+}

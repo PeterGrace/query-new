@@ -1,0 +1,54 @@
+# Developer Certificate of Origin: every commit in a PR carries a
+# "Signed-off-by:" trailer with its author's email (git commit -s), certifying
+# the DCO (CONTRIBUTING.md). Bot commits (Dependabot) are exempt. A required
+# check, so it also reports on the merge queue, where it passes: each queued
+# PR's commits were checked on the PR.
+#
+# Off until the repository is public, so PRs opened before the launch aren't
+# asked to rewrite their history; it turns on by itself with the visibility.
+name: dco
+
+on:
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Queue group
+        if: github.event_name == 'merge_group'
+        run: echo "Each queued PR's commits were checked on the PR."
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Every commit is signed off by its author
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            email=$(git log -1 --format=%ae "$sha")
+            case "$email" in *'[bot]@users.noreply.github.com') continue ;; esac
+            if ! git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha" | grep -qiF "<$email>"; then
+              echo "::error::$(git log -1 --format='%h %s' "$sha"): no Signed-off-by for <$email>"
+              missing=1
+            fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "Sign off and push again: git rebase --signoff $BASE_SHA && git push --force-with-lease (CONTRIBUTING.md)"
+            exit 1
+          fi
+          echo "Every commit is signed off."

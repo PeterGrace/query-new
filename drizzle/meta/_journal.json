@@ -1,0 +1,909 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1773175286983,
+      "tag": "0000_quick_midnight",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1773261686983,
+      "tag": "0001_add_agent_memories",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1773683575000,
+      "tag": "0002_add_runs_and_run_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1773951655000,
+      "tag": "0003_add_token_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1774028309000,
+      "tag": "0004_add_multi_player_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1774193767000,
+      "tag": "0005_add_session_memories",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1774466187000,
+      "tag": "0006_scheduled_queries_and_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1774555845000,
+      "tag": "0007_slack_integration",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1774555846000,
+      "tag": "0008_slack_multi_channel",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1774555847000,
+      "tag": "0009_threshold_optional",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1774555848000,
+      "tag": "0010_slack_mention_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1774898105000,
+      "tag": "0007_double_agent",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1775154568000,
+      "tag": "0011_slack_include_data_analysis_instructions",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1775830048000,
+      "tag": "0012_dashboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1776109877000,
+      "tag": "0013_dashboard_filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1776778972000,
+      "tag": "0014_dashboard_thumbnails",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1776797964000,
+      "tag": "0015_dashboard_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1776797965000,
+      "tag": "0016_dashboard_active_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1778107089000,
+      "tag": "0017_dashboard_bookmarks_certifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1778688718000,
+      "tag": "0018_dashboard_certification_sort_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1778694876000,
+      "tag": "0019_page_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1779296946000,
+      "tag": "0020_claude_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1780073255000,
+      "tag": "0021_dashboard_widget_data_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1781023684000,
+      "tag": "0021_slack_attach_csv",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1781202667000,
+      "tag": "0023_runs_mode_context",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1781207963000,
+      "tag": "0022_time_saved_estimates",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1782759752000,
+      "tag": "0024_message_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1782759753000,
+      "tag": "0025_share_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1783369235000,
+      "tag": "0026_data_team_request_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1786024207000,
+      "tag": "0027_runs_notify_on_complete",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1786100514324,
+      "tag": "0030_labels",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1786379494876,
+      "tag": "0031_add_decks",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1787219177944,
+      "tag": "0032_mcp_api_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1787565962236,
+      "tag": "0033_common_iron_lad",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1787568051813,
+      "tag": "0034_mean_inhumans",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1790082765563,
+      "tag": "0035_custom_fonts",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1790110622447,
+      "tag": "0036_tearful_lord_hawal",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1790359870986,
+      "tag": "0037_dashboard_certification_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790366872339,
+      "tag": "0038_certification_dashboard_findings",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1790796870284,
+      "tag": "0039_true_gabe_jones",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1790942420358,
+      "tag": "0040_certification_versions_and_loop",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1790942480358,
+      "tag": "0041_workflow_apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1790942540358,
+      "tag": "0042_workflow_thumbnail",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1791206982561,
+      "tag": "0043_org_can_edit",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1791206983101,
+      "tag": "0044_org_wildcard_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1791492485939,
+      "tag": "0045_simple_franklin_richards",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1792415940559,
+      "tag": "0046_agent_settings_prompt_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1792786974669,
+      "tag": "0047_audit_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1792795276970,
+      "tag": "0048_org_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793388607783,
+      "tag": "0049_scheduled_query_report_sql",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793707508146,
+      "tag": "0050_profile_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1793743338772,
+      "tag": "0051_org_config_schema_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1793748959295,
+      "tag": "0052_workflow_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1793900106621,
+      "tag": "0053_brand_assets",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1793910258510,
+      "tag": "0054_auth_verification_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1793910297973,
+      "tag": "0055_org_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1793910483456,
+      "tag": "0056_org_config_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1793988122467,
+      "tag": "0057_org_config_drafts_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1794063618597,
+      "tag": "0058_org_tenancy",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794075672776,
+      "tag": "0059_org_id_root_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1794088592596,
+      "tag": "0060_per_org_keys_validate_fks",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1794098374314,
+      "tag": "0061_active_org",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1794436812549,
+      "tag": "0062_artifacts_query",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1794441254938,
+      "tag": "0063_comment_resolution_mentions",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1794441256691,
+      "tag": "0064_notifications_comment_mention_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1794453299569,
+      "tag": "0065_scheduled_query_run_check_rule",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794497276488,
+      "tag": "0066_drop_global_unique_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1794498840546,
+      "tag": "0067_org_id_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1794502087492,
+      "tag": "0068_visibility_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1794622821594,
+      "tag": "0069_runs_message_id_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1794687365101,
+      "tag": "0070_invite_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1794690755951,
+      "tag": "0071_session_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1794694366849,
+      "tag": "0072_org_config_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794695019870,
+      "tag": "0073_session_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1794701216910,
+      "tag": "0074_audit_query_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794701246533,
+      "tag": "0075_rls_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794709006946,
+      "tag": "0076_retention_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1794832148105,
+      "tag": "0077_org_data_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794836094991,
+      "tag": "0078_org_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1794856282406,
+      "tag": "0079_warehouse_query_daily_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1794858470055,
+      "tag": "0080_platform_org_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794860542088,
+      "tag": "0081_claude_calls_outlive_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794865103669,
+      "tag": "0082_run_starts",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1795005949993,
+      "tag": "0083_run_heartbeats",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795021324776,
+      "tag": "0084_pending_audit_rewrites",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795021326522,
+      "tag": "0085_audit_created_at_clock",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795026447841,
+      "tag": "0086_org_config_evals_yaml",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795028342750,
+      "tag": "0087_eval_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795029732589,
+      "tag": "0088_eval_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795097070424,
+      "tag": "0089_eval_case_overrides",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795113589499,
+      "tag": "0090_org_secrets_per_org_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795116475167,
+      "tag": "0091_session_pins",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1795205860317,
+      "tag": "0092_runs_org_eval_created",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795209569860,
+      "tag": "0093_profile_signed_in_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795216952210,
+      "tag": "0094_claude_calls_surface",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795217011451,
+      "tag": "0095_refuse_deleted_profile_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795287570836,
+      "tag": "0096_refuse_deleted_profile_personal_rows",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1795395535531,
+      "tag": "0097_workflow_app_query_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795401844000,
+      "tag": "0098_saved_sql_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795450179614,
+      "tag": "0099_connection_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795459768498,
+      "tag": "0100_query_log_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795481030863,
+      "tag": "0101_workflow_bookmarks",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795538127117,
+      "tag": "0102_connection_state_fingerprint",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795552936547,
+      "tag": "0103_notification_archive_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795640334967,
+      "tag": "0104_purge_daily_usage_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1795658725192,
+      "tag": "0105_eval_reference_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795753955673,
+      "tag": "0106_data_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795803711649,
+      "tag": "0107_widget_connection_unbinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1795828584243,
+      "tag": "0108_papers",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1795895113415,
+      "tag": "0109_deck_slide_connection_label",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796055960828,
+      "tag": "0110_impersonation_stop_start_id_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796060821103,
+      "tag": "0111_revoked_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796064118334,
+      "tag": "0112_paper_labels",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796067377668,
+      "tag": "0113_scheduled_query_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796067384668,
+      "tag": "0114_backfill_scheduled_query_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796067391668,
+      "tag": "0115_scheduled_query_runs_check_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796095638552,
+      "tag": "0116_revoked_tokens_attempted_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796100169425,
+      "tag": "0117_dashboard_widgets_data_updated_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796124755492,
+      "tag": "0119_org_secrets_v1_name_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796146477373,
+      "tag": "0120_connection_state_table_count",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1796185154814,
+      "tag": "0121_slack_event_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796220327777,
+      "tag": "0122_runs_acting_user_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796244483667,
+      "tag": "0123_comment_thread_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796300264292,
+      "tag": "0124_messages_acting_user_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796300317032,
+      "tag": "0125_warehouse_query_bytes_processed",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796395760372,
+      "tag": "0125_freezing_valkyrie",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796395820372,
+      "tag": "0127_audit_events_stop_start_id_column",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796756348367,
+      "tag": "0128_session_monitors",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796911736948,
+      "tag": "0129_mcp_oauth",
+      "breakpoints": true
+    }
+  ]
+}

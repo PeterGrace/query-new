@@ -1,0 +1,88 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# playwright e2e
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.local.example
+!selfhost/.env.example
+# Database dumps (docs/SELF_HOST.md backup)
+selfhost/*.sql
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# logs
+*.log
+
+# database files
+*.sqlite
+*.sqlite3
+*.db
+
+# IDE/editor settings
+.idea/
+.vscode/settings.json
+.vscode/launch.json
+
+# OS files
+Thumbs.db
+
+# claude code local settings
+.claude/settings.local.json
+
+# supabase local development
+.supabase/
+
+# superpowers specs and task artifacts
+docs/superpowers/
+tasks/
+.env
+
+# Dashboard manifests produced by scripts/export-dashboards.js
+dashboard-exports/
+
+# WebContainer app template (deps installed only for local type-checking)
+/webcontainer-template/node_modules
+/webcontainer-template/dist
+
+# Each eval run's output (evals/harness/report.ts, collector.ts). The baselines are in each pack.
+/evals/results/

@@ -1,0 +1,14 @@
+-- migrate:per-statement
+-- When the impersonation stop sweep last left a record in place (DAT-1899,
+-- src/lib/impersonation-stop-sweep.ts): it reads records never left first,
+-- then by this, so a full batch of records that keep failing no longer holds
+-- back newer ones. revoked_tokens is written on every sign-out and read on
+-- stream rechecks, so ADD COLUMN of a nullable column without a default: a
+-- catalog change only, no table rewrite; its brief ACCESS EXCLUSIVE lock is
+-- waited for under the per-statement lock_timeout and retried.
+--
+-- No backfill: null reads as never left. Older builds sharing the database
+-- neither read nor write it, and their inserts leave it null.
+--
+-- Safe to re-run: IF NOT EXISTS.
+ALTER TABLE "app"."revoked_tokens" ADD COLUMN IF NOT EXISTS "attempted_at" timestamp with time zone;

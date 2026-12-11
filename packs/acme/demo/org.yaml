@@ -1,0 +1,124 @@
+# Acme Freight demo org: org.yaml
+#
+# The org.yaml of the demo org a multi-tenant deployment hosts from this pack
+# (DEMO_ORG_PACKS=acme, demo.yaml), in place of packs/acme/org.yaml, which is
+# the config of a deployment whose own org is Acme (ORG_CONFIG_PACK=acme, the
+# evals). It differs from that file only where a tenant org has to, which
+# packs/acme/acme-pack.test.ts checks:
+#
+# - warehouse.auth.secretRef and llm.apiKeyRef are secret: refs, filled from the
+#   deployment env by demo.yaml. Only the deployment's own org may read the env
+#   (src/lib/orgs/platform.ts); a save with an env: ref is refused here.
+# - llm: a tenant org gets no LLM from the deployment (DAT-1420).
+# - auth: only the trusted header. Sign-in always uses the deployment org's
+#   policy (src/auth.ts), so this lets nobody in; it is here so an admin's later
+#   save of this file passes the self-lockout check (src/lib/auth/lockout.ts),
+#   which needs a method the deployment offers.
+#
+# Seeded at start while the org has no config, and updated when this file
+# changes while nobody has saved over it (src/lib/org-config/bootstrap.ts).
+# Field reference: docs/ORG_CONFIG.md.
+
+org:
+  id: acme
+  displayName: Acme Freight
+  # Who runs the eval and demo installs; a reproduction puts its own domain here.
+  allowedEmailDomains: [example.com]
+  starterQuestions:
+    - What was total revenue last quarter by region?
+    - How has Acme Connect MRR trended month over month this year?
+    - Which carriers had the worst on-time delivery rate last month?
+    - Which accounts have the largest overdue invoice balances?
+  settings:
+    sessionsDefaultVisibility: org
+
+auth:
+  providers:
+    # For an install behind an auth proxy that sets this header and AUTH_TRUSTED_HEADER to it.
+    - type: trusted-header
+      emailHeader: X-Auth-Request-Email
+
+branding:
+  productName: Acme Insights
+
+warehouse:
+  type: snowflake
+  account: myorg-myaccount
+  # Acme's own service user, never another org's: if that user has default secondary
+  # roles, a role granted to it reaches every one of that org's sessions. This one
+  # holds ACME_QUERY_RO only and has no secondary roles (packs/acme/warehouse/README.md).
+  # Its token is restricted to the role too.
+  username: ACME_QUERY_SVC
+  role: ACME_QUERY_RO
+  # Acme's own warehouse, never one another org uses: the role's OPERATE/MONITOR on a
+  # shared warehouse would show it that org's queries.
+  warehouse: ACME_QUERY_WH
+  database: ACME_FREIGHT
+  schema: MARTS
+  auth:
+    mode: pat
+    secretRef: secret:ACME_DEMO_SNOWFLAKE_TOKEN
+
+catalog:
+  answerSurface:
+    database: ACME_FREIGHT
+    defaultSchema: MARTS
+    schemas: [marts]
+  # Source extracts and the views over them: lineage, not answers.
+  excludeSchemas: [INFORMATION_SCHEMA, RAW, STAGING]
+  excludeSchemaNotes:
+    - schema: RAW
+      note: CRM and TMS extracts loaded unchanged (text columns, amounts in cents, test accounts included); use the MARTS table built from it
+    - schema: STAGING
+      note: typed views over RAW; use the MARTS table built from it
+  calendarTable: ACME_FREIGHT.MARTS.DIM_CALENDAR
+  qualifiedNameExample: acme_freight.staging.stg_tms__shipments
+  dataFlow: |-
+    RAW SOURCES (CRM accounts, TMS shipments, billing)
+        ↓
+    STAGING (stg_crm__*, stg_tms__*)
+        ↓
+    MARTS (dim_*, fct_*)
+        ↓
+    SEMANTIC CUBE (CUBE_REVENUE_DAILY)
+  joins:
+    - from: fct_shipments.account_id
+      to: dim_accounts.account_id
+    - from: fct_shipments.carrier_id
+      to: dim_carriers.carrier_id
+    - from: fct_invoices.account_id
+      to: dim_accounts.account_id
+    - from: fct_subscriptions.account_id
+      to: dim_accounts.account_id
+    - from: fct_shipments.delivered_date
+      to: dim_calendar.date_day
+  joinExamples:
+    - title: On-time rate by carrier
+      sql: |-
+        SELECT c.carrier_name,
+               COUNT(*) AS delivered_shipments,
+               AVG(IFF(s.is_on_time, 1, 0)) AS on_time_rate
+        FROM acme_freight.marts.fct_shipments s
+        JOIN acme_freight.marts.dim_carriers c ON s.carrier_id = c.carrier_id
+        WHERE s.status = 'delivered'
+          AND NOT s.is_test_account
+        GROUP BY c.carrier_name
+  upstreamSources:
+    - name: CRM
+      description: accounts, segments, regions, sales owners
+    - name: TMS (transport management system)
+      description: shipments, carriers, lanes, delivery dates, charges and costs
+    - name: Billing
+      description: Acme Connect subscriptions and invoices
+
+doctrine:
+  defaultWindowDays: 30
+
+# What Settings → Admin → LLM writes for Amazon Bedrock in us-east-1 through the
+# us cross-region inference profile (bedrock-runtime).
+llm:
+  provider: bedrock
+  apiKeyRef: secret:ACME_DEMO_BEDROCK_API_KEY
+  region: us-east-1
+  inferenceProfile: us
+  defaultModel: claude-opus-5-5

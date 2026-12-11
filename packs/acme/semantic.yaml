@@ -1,0 +1,183 @@
+# Acme Freight org pack: semantic.yaml
+#
+# The semantic layer of the Acme Freight sample warehouse. Every table, cube,
+# dimension and metric named here exists in packs/acme/warehouse/setup.sql;
+# packs/acme/acme-pack.test.ts fails when one doesn't.
+
+cubes:
+  - name: ACME_FREIGHT.MARTS.CUBE_REVENUE_DAILY
+    description: >-
+      Total, freight and subscription revenue, gross margin, shipment volume,
+      Acme Connect MRR, ARR, subscribers and MRR movement, by day, month,
+      region or segment. One row per day, revenue basis, region and segment.
+    primary: true
+    requiredFilters:
+      - column: DIM_REVENUE_BASIS
+        values: [recognized]
+    inputTables: [fct_revenue_daily, fct_shipments, fct_subscriptions]
+    # The data ends on a month-end (2026-09-30), so these two flags are TRUE on
+    # the same rows here: no eval case can tell which one an agent picked.
+    snapshotFlags:
+      - column: DIM_IS_LATEST_RECORD_MONTH
+        selects: latest-day-of-month
+        description: TRUE once a month, on the newest day loaded for it (the month-end, or the latest day of the running month). Read it for one month's value or the current value.
+        examples:
+          monthEnds: ['2026-07-31', '2026-08-31']
+          latestDay: '2026-09-30'
+      - column: DIM_IS_LAST_DAY_OF_MONTH
+        selects: month-end
+        description: TRUE only on the last calendar day of a month. Read it for month-by-month MRR, ARR and subscriber trends.
+    dimensions:
+      - name: DIM_DATE
+      - name: DIM_MONTH_START
+        description: first day of the month; group flows by it for monthly totals
+      - name: DIM_REVENUE_BASIS
+        values: [recognized, booked]
+        valuesNote: Every row exists once per basis. recognized (freight on delivery date) is the reported basis; booked is for bookings questions only.
+      - name: DIM_REGION
+        values: [NA, EMEA, APAC, LATAM]
+      - name: DIM_SEGMENT
+        values: [SMB, Mid-Market, Enterprise]
+      - name: DIM_IS_LATEST_RECORD_MONTH
+        description: the newest loaded day of each month, for one month or the current value
+      - name: DIM_IS_LAST_DAY_OF_MONTH
+        description: calendar month-ends, for monthly trends
+    snapshotFlagPrefix: DIM_IS_
+    flowExamples: [METRIC_TOTAL_REVENUE, METRIC_NEW_MRR, METRIC_SHIPMENT_COUNT]
+    metricChoices:
+      - topic: Revenue
+        metrics: [METRIC_TOTAL_REVENUE, METRIC_FREIGHT_REVENUE, METRIC_SUBSCRIPTION_REVENUE]
+        note: total revenue is freight plus subscription
+      - topic: Margin
+        metrics: [METRIC_GROSS_MARGIN, METRIC_GROSS_MARGIN_PCT]
+      - topic: MRR and ARR
+        metrics: [METRIC_MRR, METRIC_ARR]
+      - topic: Subscribers
+        metrics: [METRIC_ACTIVE_SUBSCRIBER_COUNT, METRIC_NEW_SUBSCRIBER_COUNT, METRIC_CHURNED_SUBSCRIBER_COUNT]
+      - topic: MRR movement
+        metrics: [METRIC_NEW_MRR, METRIC_EXPANSION_MRR, METRIC_CONTRACTION_MRR, METRIC_CHURNED_MRR, METRIC_REACTIVATION_MRR, METRIC_NET_NEW_MRR]
+      - topic: Shipment volume
+        metrics: [METRIC_SHIPMENT_COUNT]
+        note: delivered shipments on the recognized basis
+    notes:
+      - "**Gross margin percent is a ratio.** Read `METRIC_GROSS_MARGIN_PCT` from the cube for the period and grouping you need; never average daily values."
+    unflaggedFlows:
+      label: Revenue and MRR-movement metrics
+      metrics: [METRIC_TOTAL_REVENUE, METRIC_FREIGHT_REVENUE, METRIC_SUBSCRIPTION_REVENUE, METRIC_NEW_MRR, METRIC_CHURNED_MRR, METRIC_NET_NEW_MRR]
+
+metrics:
+  - name: METRIC_TOTAL_REVENUE
+    kind: flow
+    description: Freight revenue (recognized on delivery, fuel surcharge included) plus Acme Connect subscription revenue.
+  - name: METRIC_FREIGHT_REVENUE
+    kind: flow
+  - name: METRIC_SUBSCRIPTION_REVENUE
+    kind: flow
+  - name: METRIC_CARRIER_COST
+    kind: flow
+  - name: METRIC_GROSS_MARGIN
+    kind: flow
+    description: Freight revenue minus carrier cost. Subscription revenue has no carrier cost and is not in it.
+  - name: METRIC_GROSS_MARGIN_PCT
+    description: Gross margin over freight revenue, 0-1.
+  - name: METRIC_SHIPMENT_COUNT
+    kind: flow
+  - name: METRIC_MRR
+    kind: level
+    description: Acme Connect monthly recurring revenue.
+  - name: METRIC_ARR
+    kind: level
+    description: METRIC_MRR x 12.
+  - name: METRIC_ACTIVE_SUBSCRIBER_COUNT
+    kind: level
+  - name: METRIC_NEW_MRR
+    kind: flow
+  - name: METRIC_EXPANSION_MRR
+    kind: flow
+  - name: METRIC_CONTRACTION_MRR
+    kind: flow
+  - name: METRIC_CHURNED_MRR
+    kind: flow
+  - name: METRIC_REACTIVATION_MRR
+    kind: flow
+  - name: METRIC_NET_NEW_MRR
+    kind: flow
+  - name: METRIC_NEW_SUBSCRIBER_COUNT
+    kind: flow
+  - name: METRIC_CHURNED_SUBSCRIBER_COUNT
+    kind: flow
+
+routingRules:
+  - when: revenue, margin, MRR or ARR totals and trends by region or segment
+    prefer: ACME_FREIGHT.MARTS.CUBE_REVENUE_DAILY
+    avoid: [fct_shipments, fct_invoices, fct_revenue_daily]
+    dimensions: [DIM_REGION, DIM_SEGMENT]
+    metrics: [METRIC_TOTAL_REVENUE, METRIC_MRR]
+    note: "`fct_shipments` includes test accounts and cancellations, and invoices are billed a month after delivery; the cube excludes the first and recognizes revenue on delivery."
+  - when: shipment detail by lane, mode, carrier or account; on-time delivery; transit times; claims
+    prefer: ACME_FREIGHT.MARTS.FCT_SHIPMENTS
+    avoid: [fct_shipments_legacy, stg_tms__shipments, tms_shipments]
+    note: filter `NOT is_test_account`; the on-time rate is over delivered shipments only
+  - when: billing, accounts receivable, overdue or open invoices, days to pay
+    prefer: ACME_FREIGHT.MARTS.FCT_INVOICES
+    note: overdue means status 'overdue'; void invoices are not owed
+  - when: one account's MRR, plan or plan changes
+    prefer: ACME_FREIGHT.MARTS.FCT_SUBSCRIPTIONS
+    note: a period is in force on a date when valid_from <= date and (valid_to is null or valid_to >= date)
+  - when: plan, budget, forecast or plan-vs-actual
+    prefer: ACME_FREIGHT.MARTS.FCT_REVENUE_FORECAST
+    note: a plan, not actuals; compare it to the cube's recognized total revenue
+
+retiredTables:
+  - name: fct_shipments_legacy
+    replacement: ACME_FREIGHT.MARTS.FCT_SHIPMENTS (covers every date, revenue includes fuel surcharge)
+
+referenceQueries:
+  - question: MONTHLY revenue by region
+    sql: |-
+      SELECT "DIM_MONTH_START", "DIM_REGION", SUM("METRIC_TOTAL_REVENUE") AS total_revenue
+      FROM (
+        SELECT * FROM SEMANTIC_VIEW(
+          CUBE_REVENUE_DAILY
+          DIMENSIONS DIM_MONTH_START, DIM_REGION
+          METRICS METRIC_TOTAL_REVENUE
+          WHERE DIM_DATE >= '2026-01-01' AND DIM_DATE < '2026-10-01'
+            AND DIM_REVENUE_BASIS IN ('recognized')
+            -- NO snapshot flag: revenue is a flow, summed over every day
+        )
+      ) AS virtual_table
+      GROUP BY "DIM_MONTH_START", "DIM_REGION"
+      ORDER BY "DIM_MONTH_START", "DIM_REGION";
+  - question: MONTHLY MRR trend (one row per month-end)
+    sql: |-
+      SELECT "DIM_DATE", SUM("METRIC_MRR") AS mrr, SUM("METRIC_ACTIVE_SUBSCRIBER_COUNT") AS subscribers
+      FROM (
+        SELECT * FROM SEMANTIC_VIEW(
+          CUBE_REVENUE_DAILY
+          DIMENSIONS DIM_DATE, DIM_SEGMENT
+          METRICS METRIC_MRR, METRIC_ACTIVE_SUBSCRIBER_COUNT
+          WHERE DIM_DATE >= '2025-10-01' AND DIM_DATE < '2026-10-01'
+            AND DIM_REVENUE_BASIS IN ('recognized')
+            AND DIM_IS_LAST_DAY_OF_MONTH IN ('TRUE')
+        )
+      ) AS virtual_table
+      GROUP BY "DIM_DATE"
+      ORDER BY "DIM_DATE";
+
+glossary:
+  - term: Acme Connect
+    definition: Acme's shipment-visibility software, sold as a monthly subscription (Starter, Growth, Enterprise plans). The source of MRR and ARR.
+  - term: Recognized revenue
+    definition: Freight revenue counted on the delivery date, plus subscription revenue earned that day. The reported basis (DIM_REVENUE_BASIS = 'recognized').
+  - term: Bookings
+    definition: Freight revenue counted on the booking date (DIM_REVENUE_BASIS = 'booked'). Only for questions about bookings.
+  - term: On-time rate
+    definition: Delivered shipments with is_on_time TRUE over all delivered shipments, test accounts excluded.
+  - term: Lane
+    definition: An origin city to destination city pair.
+  - term: Segment
+    definition: SMB, Mid-Market or Enterprise, set on the account in the CRM.
+  - term: Fiscal year
+    definition: Starts February 1 and is named by the calendar year it ends in (FY2026 = 2025-02-01 to 2026-01-31). DIM_CALENDAR has FISCAL_YEAR and FISCAL_QUARTER.
+
+metricExamples: [shipments, on-time rate]

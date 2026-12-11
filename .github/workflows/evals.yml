@@ -1,0 +1,50 @@
+# Nightly deterministic eval gate.
+#
+# This runs ONLY the light, deterministic Tier-1 tool-contract tests (no LLM,
+# no Snowflake, no Postgres) — fast and free, safe to gate on — and collects
+# packs/acme's eval cases (EVAL_COLLECT=1: each case is validated and recorded,
+# none is run), so the public pack loads with no secrets. The heavy
+# LLM-in-the-loop suite (`npm run eval`) is intentionally NOT run here; it costs
+# API tokens and needs live infra, so it is run locally / on demand.
+name: evals (deterministic)
+
+on:
+  schedule:
+    - cron: '0 7 * * *' # 07:00 UTC nightly
+  pull_request:
+    paths:
+      - 'src/lib/agent/**'
+      - 'src/lib/python/**'
+      - 'src/lib/db/**'
+      - 'src/lib/warehouse/**'
+      - 'src/lib/dashboards/**'
+      - 'scripts/**'
+      - 'drizzle/**'
+      - 'evals/**'
+      - 'vitest.eval.config.ts'
+      - 'packs/acme/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run deterministic tool-contract tests
+        run: npm test
+      - name: Collect packs/acme's eval cases
+        env:
+          EVAL_PACK: acme
+          EVAL_COLLECT: '1'
+          EVAL_MODES: analytics,dashboard
+        run: |
+          export EVAL_COLLECT_DIR="$(mktemp -d)"
+          npx vitest run --config vitest.eval.config.ts

@@ -1,0 +1,12 @@
+**BigQuery dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY) AND d < CURRENT_DATE()`; this month `d >= DATE_TRUNC(CURRENT_DATE(), MONTH) AND d < CURRENT_DATE()`; last month `d >= DATE_SUB(DATE_TRUNC(CURRENT_DATE(), MONTH), INTERVAL 1 MONTH) AND d < DATE_TRUNC(CURRENT_DATE(), MONTH)`
+- Truncation: `DATE_TRUNC(d, MONTH)`, `TIMESTAMP_TRUNC(ts, DAY)`; `DATE_TRUNC(d, WEEK(MONDAY))` for ISO weeks
+- Casts: `CAST(x AS INT64)`, `DATE(ts)`; `SAFE_CAST` returns NULL instead of failing
+- String matching: `LIKE` is case-sensitive: `LOWER(s) LIKE '%x%'`; `REGEXP_CONTAINS(s, r're')`
+- Names: backticks quote a whole path: `` `project.dataset.table` ``; column names are case-insensitive, table names are not
+- Row limits: `LIMIT n` (it does not reduce the bytes scanned)
+- Latest row per key: `QUALIFY ROW_NUMBER() OVER (PARTITION BY k ORDER BY d DESC) = 1`
+- JSON: `JSON_VALUE(payload, '$.a.b')` for a scalar, `JSON_QUERY` for an object or array
+- Arrays: `CROSS JOIN UNNEST(arr) AS x`, `x IN UNNEST(arr)`, `ARRAY_LENGTH(arr)`
+- Dashboard range: `d BETWEEN :range_start AND :range_end`
+- Watch out: always filter the partition column: BigQuery bills by bytes scanned, and a query over the byte cap is refused; sharded tables (`events_*`) filter on `_TABLE_SUFFIX`; `SAFE_DIVIDE(a, b)` returns NULL on division by zero; a DATE and a TIMESTAMP do not compare: convert one side

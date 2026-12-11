@@ -1,0 +1,12 @@
+-- migrate:per-statement
+-- runs (message_id) for deleting a message (DAT-1406): the route unlinks its
+-- runs with UPDATE runs ... WHERE message_id = $1, and the DELETE then re-checks
+-- runs_message_id_fkey by message_id. Both were seq scans of runs. Not partial:
+-- every run is created with its message, so a NULL message_id only appears on
+-- the rare run whose message was deleted, and there is nothing to leave out.
+--
+-- CONCURRENTLY, so building it never blocks reads or writes: the migrator
+-- runs this statement outside a transaction and drops an INVALID leftover
+-- from an interrupted build before retrying (scripts/migrate.mjs).
+-- Idempotent: IF NOT EXISTS.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "idx_runs_message_id" ON "app"."runs" USING btree ("message_id");

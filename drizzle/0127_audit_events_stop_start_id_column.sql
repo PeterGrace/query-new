@@ -1,0 +1,48 @@
+-- migrate:per-statement
+-- The impersonation stop lookup (impersonationStopped, on every impersonated
+-- request, cached 30 s per start) under DB_RLS=enforce (DAT-1851, DAT-1716).
+-- The 0110 index is on metadata->>'startId', and ->> (jsonb_object_field_text)
+-- is not leakproof: with RLS on, the planner may not run it ahead of the
+-- org_isolation policy as an index condition, so the lookup filters every stop
+-- row the org (or the table) ever wrote. stop_start_id holds that same value
+-- as a plain text column, compared with text = (leakproof), so its index
+-- applies under the policy too. Generated, so every writer, and the account
+-- deletion metadata rewrite, keeps it right without code of its own; null
+-- on all but stop rows, so the partial index stays a sliver of the table and a
+-- generic plan for stop_start_id = $1 still proves its IS NOT NULL predicate.
+--
+-- * ADD COLUMN of a stored generated column REWRITES audit_events under ACCESS
+--   EXCLUSIVE: the audit writes (including those inside other
+--   transactions, such as org-config saves, which hold their own locks while
+--   they wait), stop lookups on a cache miss, the audit log page and the sweep
+--   all wait until it ends. Measured locally (Postgres in Docker): about 6 s
+--   per 1M rows (0.7 s at 200k rows / 164 MB, 6.1 s at 1M / 817 MB); RDS is
+--   likely 2-4x slower. Waiting for the lock is bounded by the per-statement
+--   lock_timeout and retried; the rewrite itself by statement_timeout (120 s),
+--   which is not retried (57014): past it the statement rolls back, the deploy
+--   fails, and every redeploy repeats the stall.
+-- * Deploy gate: measure prod first,
+--     SELECT count(*), pg_size_pretty(pg_total_relation_size('app.audit_events'))
+--     FROM app.audit_events;
+--   Under about 1M rows / 1 GB, proceed: the lock lasts a few seconds. Larger,
+--   or not measurable: replace this with a nullable stop_start_id column, a
+--   BEFORE INSERT OR UPDATE OF action, metadata trigger that fills it, and a
+--   backfill batched by id, finished inside the migration before the index
+--   build.
+-- * The trigger is as complete as the generated column: a DB trigger covers
+--   every writer. Its real costs: (1) a backfill window, during which a stop
+--   row not yet backfilled reads as not stopped and a copied cookie stays
+--   honoured, so the backfill must finish before the new build reads the
+--   column; (2) once DAT-1716 forces RLS, the owner backfill UPDATE matches
+--   nothing unless it runs SET LOCAL app.org_bypass = 'on'; (3) a function, a
+--   trigger and batching, none of which drizzle models.
+-- * The new index is built CONCURRENTLY. The 0110 index is NOT dropped here:
+--   builds without stop_start_id (the shared preview database, a prod rollback)
+--   still read it. A later cleanup migration drops it (CONCURRENTLY) once no
+--   such build runs (expand, then contract).
+--
+-- Safe to re-run: IF NOT EXISTS, and the migrator drops an INVALID index left
+-- by an interrupted build before the retry.
+ALTER TABLE "app"."audit_events" ADD COLUMN IF NOT EXISTS "stop_start_id" text GENERATED ALWAYS AS (CASE WHEN "action" = 'impersonation.stop' THEN "metadata"->>'startId' END) STORED;
+--> statement-breakpoint
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "idx_audit_events_stop_start_id_col" ON "app"."audit_events" USING btree ("stop_start_id") WHERE "stop_start_id" IS NOT NULL;

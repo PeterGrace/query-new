@@ -1,0 +1,21 @@
+-- migrate:per-statement
+-- Bytes per query (DAT-1960, W.11/W.12 usage per connection): the bytes an
+-- engine says a query processed (QueryUsage.bytesProcessed: BigQuery,
+-- ClickHouse), recorded by src/lib/warehouse/query-log.ts, and summed into the
+-- daily totals when the retention purge moves rows there
+-- (src/lib/scheduler/retention-purge.ts). The Usage and platform pages show
+-- them per connection.
+--
+-- Expand only: nullable columns without a default, so each ADD COLUMN is a
+-- catalog change, no rewrite; its brief ACCESS EXCLUSIVE lock is waited for
+-- under the per-statement lock_timeout and retried. warehouse_query_log is
+-- written on every query, hence one statement per table.
+--
+-- No backfill: past queries' bytes were never stored, and null reads as not
+-- reported. Older builds sharing the database neither read nor write them: the
+-- rows they log and the totals they purge into leave bytes null.
+--
+-- Safe to re-run: IF NOT EXISTS.
+ALTER TABLE "app"."warehouse_query_log" ADD COLUMN IF NOT EXISTS "bytes_processed" bigint;
+--> statement-breakpoint
+ALTER TABLE "app"."warehouse_query_daily_usage" ADD COLUMN IF NOT EXISTS "bytes_processed" bigint;

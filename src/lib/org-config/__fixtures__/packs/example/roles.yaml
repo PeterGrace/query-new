@@ -1,0 +1,8 @@
+# Example Co: the neutral fixture pack's roles.yaml (fictional people).
+
+owners:
+  - owner@example.com
+
+admins:
+  - admin@example.com
+  - analyst@example.com

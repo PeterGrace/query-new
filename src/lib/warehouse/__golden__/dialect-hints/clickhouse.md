@@ -1,0 +1,12 @@
+**ClickHouse dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= subtractDays(today(), 30) AND d < today()`; this month `d >= toStartOfMonth(today()) AND d < today()`; last month `d >= subtractMonths(toStartOfMonth(today()), 1) AND d < toStartOfMonth(today())`
+- Truncation: `toStartOfMonth(d)`, `toMonday(d)`, `toDate(ts)`
+- Casts: `toDate(s)`, `CAST(x AS Float64)`; `toInt64OrNull(s)` returns NULL instead of failing
+- String matching: `ILIKE '%x%'` (case-insensitive), `positionCaseInsensitive(s, 'x') > 0`, `match(s, 're')`
+- Names: names and function names are case-sensitive; quote with backticks or double quotes
+- Row limits: `LIMIT n`; `LIMIT n BY k` keeps n rows per k, not n in total
+- Latest row per key: `QUALIFY` works on recent versions; otherwise filter `row_number() OVER (...)` in a subquery
+- JSON: `JSONExtractString(s, 'a', 'b')` on a string; `payload.a.b` on a JSON column
+- Arrays: `arrayJoin(arr)` or `ARRAY JOIN arr`, `has(arr, x)`, `length(arr)`
+- Dashboard range: `d BETWEEN :range_start AND :range_end`
+- Watch out: ReplacingMergeTree tables keep duplicate rows until merged: `FROM t FINAL` for one row per key; `countIf(cond)`, `sumIf(x, cond)` and `uniqExact(x)` for conditional and distinct counts; `quantile(0.5)(x)` for a median; function names are case-sensitive: `toDate`, not `TODATE`

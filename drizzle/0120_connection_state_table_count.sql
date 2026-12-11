@@ -1,0 +1,14 @@
+-- migrate:per-statement
+-- How many tables a connection's last schema refresh listed (DAT-1665):
+-- Settings → Databases shows it per connection, written by the edit page's
+-- Refresh (recordSchemaRefresh with a tableCount). Expand only: a nullable
+-- column without a default, so ADD COLUMN is a catalog change, no rewrite;
+-- its brief ACCESS EXCLUSIVE lock is waited for under the per-statement
+-- lock_timeout and retried. connection_state is small.
+--
+-- No backfill: null reads as not counted yet. Older builds sharing the
+-- database neither read nor write it; a refresh they record leaves it as it
+-- was, which is read only while the refresh's fingerprint still matches.
+--
+-- Safe to re-run: IF NOT EXISTS.
+ALTER TABLE "app"."connection_state" ADD COLUMN IF NOT EXISTS "last_schema_table_count" integer;

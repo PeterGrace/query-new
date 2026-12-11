@@ -1,0 +1,27 @@
+# A public dataset in another project than the billing one (W.9's BigQuery
+# path): qn-billing runs the jobs; bigquery-public-data.samples is read the way
+# a datasets entry "bigquery-public-data.samples" names it. shakespeare mirrors
+# the real samples table's columns, with a few of its rows.
+projects:
+- id: qn-billing
+  datasets:
+    - id: scratch
+      tables: []
+- id: bigquery-public-data
+  datasets:
+    - id: samples
+      tables:
+        - id: shakespeare
+          columns:
+            - {name: word, type: STRING, mode: REQUIRED}
+            - {name: word_count, type: INT64, mode: REQUIRED}
+            - {name: corpus, type: STRING, mode: REQUIRED}
+            - {name: corpus_date, type: INT64, mode: REQUIRED}
+          data:
+            - {"word":"brave","word_count":6,"corpus":"tempest","corpus_date":1610}
+            - {"word":"world","word_count":11,"corpus":"tempest","corpus_date":1610}
+            - {"word":"brave","word_count":4,"corpus":"hamlet","corpus_date":1600}
+            - {"word":"denmark","word_count":20,"corpus":"hamlet","corpus_date":1600}
+            - {"word":"world","word_count":14,"corpus":"hamlet","corpus_date":1600}
+            - {"word":"love","word_count":129,"corpus":"romeoandjuliet","corpus_date":1595}
+            - {"word":"world","word_count":9,"corpus":"romeoandjuliet","corpus_date":1595}

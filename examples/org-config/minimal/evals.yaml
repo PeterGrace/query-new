@@ -1,0 +1,37 @@
+# Fictional example org. Field reference: docs/EVALS_YAML.md
+settings:
+  maxCasesPerRun: 10
+
+cases:
+  - id: current-mrr
+    question: What is our current MRR?
+    expect:
+      kpis:
+        - name: Current MRR
+          column: /mrr/i
+          referenceSql: >-
+            SELECT METRIC_MRR AS mrr
+            FROM SEMANTIC_VIEW(ANALYTICS.FINANCE.CUBE_REVENUE_DAILY
+              DIMENSIONS DIM_DATE
+              METRICS METRIC_MRR
+              WHERE REVENUE_SOURCE = 'stripe' AND IS_LATEST_IN_MONTH)
+            ORDER BY DIM_DATE DESC
+            LIMIT 1
+          tolerance: 0.01
+    rubric: Gives MRR in dollars and says which month it is for.
+
+  - id: loads-in-transit
+    question: How many loads are in transit right now?
+    expect:
+      kpis:
+        - name: Loads in transit
+          column: /loads/i
+          connection: dispatch_db
+          referenceSql: SELECT COUNT(*) AS loads FROM public.loads WHERE status = 'IN_TRANSIT'
+      tools:
+        mustCall: [run_sql]
+
+  - id: fiscal-year-start
+    question: When does our fiscal year start?
+    expect:
+      facts: [February]

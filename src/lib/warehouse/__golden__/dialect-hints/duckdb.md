@@ -1,0 +1,12 @@
+**DuckDB dialect**
+- Date windows (they end at the last complete day): last 30 days `d >= current_date - INTERVAL 30 DAY AND d < current_date`; this month `d >= date_trunc('month', current_date) AND d < current_date`; last month `d >= date_trunc('month', current_date) - INTERVAL 1 MONTH AND d < date_trunc('month', current_date)`
+- Truncation: `date_trunc('month', d)`
+- Casts: `x::DATE`, `CAST(x AS INTEGER)`; `TRY_CAST` returns NULL instead of failing
+- String matching: `ILIKE '%x%'` (case-insensitive), `regexp_matches(s, 're')`, `contains(s, 'x')`
+- Names: names are case-insensitive, quoted or not; an alias keeps the case it is written in
+- Row limits: `LIMIT n`
+- Latest row per key: `QUALIFY ROW_NUMBER() OVER (PARTITION BY k ORDER BY d DESC) = 1`
+- JSON: `payload->>'$.field'`, `json_extract_string(payload, '$.a.b')`
+- Arrays: `unnest(list)`, `list_contains(list, x)`, `len(list)`
+- Dashboard range: `d BETWEEN :range_start AND :range_end`
+- Watch out: `GROUP BY ALL` and `SELECT * EXCLUDE (c)` save repeating columns; functions that read files or URLs (`read_csv`, `read_parquet`, `glob`) are refused
