@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Role seeding: which seeds apply, and that it writes only while no owner
@@ -63,6 +63,9 @@ beforeEach(() => {
   signIn = { source: 'org-config', allowedEmailDomains: EX, allowedEmails: [] };
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
+
+// A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+afterEach(() => vi.restoreAllMocks());
 
 describe('readRoleSeeds', () => {
   it('judges seeds against the configured sign-in domains, not a built-in one', async () => {
@@ -217,7 +220,7 @@ describe('bootstrapRoles', () => {
     expect(upserts).toEqual([[{ email: 'b@example.com', role: 'admin' }, { email: 'first@example.com', role: 'owner' }]]);
   });
 
-  it("multi-tenant, an account the sign-in policy doesn't admit can't claim the deployment's org (DAT-1371)", async () => {
+  it("multi-tenant, an account the sign-in policy doesn't admit can't claim the deployment's org", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     try {
       expect(await bootstrapRoles({ signedInEmail: 'stranger@gmail.com', env: {} })).toBe('pending');

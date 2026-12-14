@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 
 /**
- * refreshDashboardWidgets on a connection of another engine than Snowflake
- * (DAT-1668): the widget's query, grains and aggregate run through that
+ * refreshDashboardWidgets on a connection of another engine than Snowflake:
+ * the widget's query, grains and aggregate run through that
  * connection's adapter, bound in its dialect, capped, under the refresh's
  * deadline and the org's host policy, and the client is closed afterwards.
- * Snowflake widgets beside them keep their pooled login (on its adapter runQuery since DAT-1640). The
+ * Snowflake widgets beside them keep their pooled login (now on its adapter runQuery). The
  * DB, the warehouse and the limit check are mocked; the refresh is real.
  */
 
@@ -58,7 +58,7 @@ const runQuery = vi.hoisted(() =>
 const close = vi.hoisted(() => vi.fn(async () => {}));
 const connect = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ runQuery, close })));
 const isInputError = vi.hoisted(() => vi.fn((_error: unknown) => false));
-// The org's connections, for the names a refusal gives (DAT-1999); none listed by default, as with one.
+// The org's connections, for the names a refusal gives; none listed by default, as with one.
 const listPortableConnections = vi.hoisted(() => vi.fn(async (_orgId: string): Promise<{ id: string; type: string; label: string; enabled: boolean }[]> => []));
 // 'lake' is BigQuery (@name binds), for the cases that need a named bind style.
 vi.mock('@/lib/warehouse/connections', () => ({
@@ -72,6 +72,7 @@ vi.mock('@/lib/warehouse/connections', () => ({
 const { refreshDashboardWidgets, NoSnowflakeConnectionError } = await import('./refresh');
 const { QUERY_FAILED_MESSAGE, QUERY_INPUT_HIDDEN_MESSAGE } = await import('@/lib/warehouse/query-failure');
 const { SAVED_SQL_MAX_ROWS } = await import('@/lib/warehouse/saved-sql');
+const { LARGE_RESULT_MAX_BYTES } = await import('@/lib/warehouse/result-size');
 const { QUERY_DEADLINES_MS } = await import('@/lib/warehouse/deadlines');
 
 const RANGE = { preset: 'custom', start: '2026-01-01', end: '2026-01-31' };
@@ -90,7 +91,7 @@ beforeEach(() => {
   state.logged = [];
 });
 
-describe('refreshDashboardWidgets on another engine (DAT-1668)', () => {
+describe('refreshDashboardWidgets on another engine', () => {
   it("runs a Postgres widget's query, grains and aggregate through its adapter, with $n binds and date-cast range bounds", async () => {
     state.widgets = [
       widget('chart', {
@@ -112,7 +113,7 @@ describe('refreshDashboardWidgets on another engine (DAT-1668)', () => {
     expect(runQuery.mock.calls).toEqual([
       [
         "SELECT d, n FROM t WHERE d BETWEEN CAST($1 AS DATE) AND CAST($2 AS DATE) AND region IN ($3, $4) AND note <> ':region'",
-        { maxRows: SAVED_SQL_MAX_ROWS, timeoutMs: QUERY_DEADLINES_MS['dashboard-refresh'], params: ['2026-01-01', '2026-01-31', 'EU', 'US'] },
+        { maxRows: SAVED_SQL_MAX_ROWS, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['dashboard-refresh'], params: ['2026-01-01', '2026-01-31', 'EU', 'US'] },
       ],
       ['SELECT 99 AS n /* aggregate */ FROM t WHERE region IN ($1, $2)', expect.objectContaining({ params: ['EU', 'US'] })],
     ]);
@@ -315,7 +316,7 @@ describe('refreshDashboardWidgets on another engine (DAT-1668)', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it("for a client, shows another engine's SQL error only as its adapter classes it, and the cap's (DAT-1737)", async () => {
+  it("for a client, shows another engine's SQL error only as its adapter classes it, and the cap's", async () => {
     state.widgets = [
       widget('bad-sql', { query: 'SELECT n FROM missing', connectionId: 'app_db' }),
       widget('down', { query: 'SELECT n FROM t', connectionId: 'app_db' }),
@@ -353,7 +354,7 @@ describe('refreshDashboardWidgets on another engine (DAT-1668)', () => {
     }
   });
 
-  it("fails only its own widgets when the adapter can't connect, saying so to a client and logging the code (DAT-1742)", async () => {
+  it("fails only its own widgets when the adapter can't connect, saying so to a client and logging the code", async () => {
     state.widgets = [widget('pg', { query: 'SELECT 1', connectionId: 'app_db' }), widget('sf', { query: 'SELECT 2', connectionId: 'finance' })];
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -373,7 +374,7 @@ describe('refreshDashboardWidgets on another engine (DAT-1668)', () => {
     }
   });
 
-  it("shows a client a bind error of another engine's dialect as the widget's own (DAT-1742)", async () => {
+  it("shows a client a bind error of another engine's dialect as the widget's own", async () => {
     // BigQuery names an array's binds region__0, …: a declared param of that name can't be told apart.
     state.widgets = [widget('bind', { query: 'SELECT n FROM t WHERE region IN (:region)', queryParams: { region: 'region', region__0: 'region' }, connectionId: 'lake' })];
     resolveWarehouse.mockImplementation(async (_ctx, id, chosen) => (Object.assign(chosen!, { id, type: 'bigquery' }), null));
@@ -406,7 +407,7 @@ describe('refreshDashboardWidgets on another engine (DAT-1668)', () => {
     expect(runQuery).not.toHaveBeenCalled();
   });
 
-  it("refuses the refresh naming each connection by its label, never the driver's text, when none can connect (DAT-1999)", async () => {
+  it("refuses the refresh naming each connection by its label, never the driver's text, when none can connect", async () => {
     listPortableConnections.mockResolvedValueOnce([
       { id: 'app_db', type: 'postgres', label: 'App DB', enabled: true },
       { id: 'lake', type: 'bigquery', label: 'Marketing', enabled: true },

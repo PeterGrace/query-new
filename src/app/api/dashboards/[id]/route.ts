@@ -70,7 +70,7 @@ export async function GET(
 ) {
   const signedIn = await getAuthenticatedUser();
   const orgId = signedIn ? await resolveOrgId(signedIn).catch(noOrgAsNull) : null;
-  // An account in no org (DAT-1371) reads as signed out, as on a paper (DAT-1898):
+  // An account in no org reads as signed out, as on a paper:
   // no user, so decideDashboardAccess grants it no org view or edit by its id and
   // it gets the public DTO; and every dashboard is another org's, so a public
   // one's public view or a 404, never a 403 that says a private one exists.
@@ -159,6 +159,9 @@ export async function PATCH(
   const body = await request.json();
   if (isActingAsSomeoneElse(user) && body.is_public === true) {
     return NextResponse.json({ error: 'Dashboards cannot be made public while acting as another user' }, { status: 403 });
+  }
+  if (isActingAsSomeoneElse(user) && body.org_can_edit === true) {
+    return NextResponse.json({ error: 'Dashboards cannot be shared while acting as another user' }, { status: 403 });
   }
 
   const [dashboard] = await db

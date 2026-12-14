@@ -11,6 +11,7 @@ import { DIALECTS } from '../dialects';
 import { QueryTimeoutError } from '../errors';
 import { dedupeColumnNames, decimalToJson, int64ToJson, toJsonSafe } from '../normalize';
 import { assertReadOnlySql } from '../read-only';
+import { ResultBudget } from '../result-size';
 import { applyRowLimit } from '../row-limit';
 import type {
   CatalogSnapshot,
@@ -34,14 +35,13 @@ import { snowflakeConnection, type SnowflakeSettings } from '../settings/snowfla
 import { snowflakeForm } from '../forms/snowflake';
 import { snowflakeSetupGuide } from '../guides/snowflake';
 
-// Snowflake behind the adapter interface (DAT-1273, W.1), over the code the
+// Snowflake behind the adapter interface (W.1), over the code the
 // app runs today: the same login (snowflake/connection.ts), the shared read-only
 // guard and row cap (../read-only.ts, ../row-limit.ts), SHOW-based
 // introspection (listTables, describeTable) and grant-walk "Test connection"
 // (snowflake/test-connection.ts). The app's Snowflake callers hold a
 // SnowflakeClient (pooledSnowflakeClient over resolveWarehouse's pooled
-// connection) and query through its runQuery, listTables and describeTable
-// (DAT-1619).
+// connection) and query through its runQuery, listTables and describeTable.
 //
 // What differs from snowflake/queries.ts's runQuery, as the interface asks:
 // rows come positionally (rowMode 'array'), so `SELECT a.id, b.id` keeps both;
@@ -85,7 +85,7 @@ const FETCHED_AS_STRING = new Set(['fixed', 'real', 'date', 'time', 'timestamp_l
 const STRUCTURED = new Set(['array', 'object', 'map']);
 
 /**
- * A structured value with the SDK's dates and times inside it as the text their own toJSON() writes (DAT-1650).
+ * A structured value with the SDK's dates and times inside it as the text their own toJSON() writes.
  * The SDK builds a TIMESTAMP element as a Date and a TIME element as a plain object of getters, each with an own
  * toJSON() giving the session-formatted text, as a scalar column of that type arrives (and as the SDK's name-keyed
  * rows' JSON showed them). toJsonSafe, shared by every adapter, would write the Date as ISO and the TIME as its fields.
@@ -134,12 +134,14 @@ function positionalBinds(params: QueryParams | undefined): snowflake.Bind[] | un
  * Runs `sql` and streams at most `fetchRows` rows of its result, as arrays
  * (rowMode 'array'). Rejects with QueryTimeoutError at `timeoutMs` or when
  * `signal` aborts, and cancels the statement on Snowflake. Snowflake stops it
- * itself shortly after (statementTimeoutParameters).
+ * itself shortly after (statementTimeoutParameters). Each row is counted
+ * against `budget` as it arrives: past it the stream is dropped the same way
+ * and the call rejects with ResultTooLargeError.
  */
 function executeCapped(
   connection: snowflake.Connection,
   sql: string,
-  { fetchRows, binds, timeoutMs, signal }: { fetchRows: number; binds?: snowflake.Bind[]; timeoutMs: number; signal?: AbortSignal },
+  { fetchRows, budget, binds, timeoutMs, signal }: { fetchRows: number; budget: ResultBudget; binds?: snowflake.Bind[]; timeoutMs: number; signal?: AbortSignal },
 ): Promise<{ columns: snowflake.Column[]; rows: unknown[][] }> {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -152,9 +154,9 @@ function executeCapped(
       signal?.removeEventListener('abort', onAbort);
       finish();
     };
-    const stop = (reason: 'timeout' | 'aborted') =>
+    const stop = (error: unknown) =>
       settle(() => {
-        reject(new QueryTimeoutError(reason, timeoutMs));
+        reject(error);
         stream?.destroy();
         // Best effort: the statement may already have finished on Snowflake, or not be sent yet.
         try {
@@ -165,8 +167,8 @@ function executeCapped(
       });
     // As connection.ts does it: the cause keeps the SDK's sqlState and code for queryErrorCode and isQueryInputError.
     const fail = (err: Error) => settle(() => reject(statementTimeout(err) ?? new Error(`Query execution failed: ${err.message}`, { cause: err })));
-    const timer = setTimeout(() => stop('timeout'), timeoutMs);
-    const onAbort = () => stop('aborted');
+    const timer = setTimeout(() => stop(new QueryTimeoutError('timeout', timeoutMs)), timeoutMs);
+    const onAbort = () => stop(new QueryTimeoutError('aborted', timeoutMs));
     signal?.addEventListener('abort', onAbort, { once: true });
 
     void statementTimeoutParameters(connection, timeoutMs).then((parameters) => {
@@ -189,7 +191,15 @@ function executeCapped(
               const rowStream = stmt.streamRows({ start: 0, end: fetchRows - 1 });
               stream = rowStream;
               rowStream
-                .on('data', (row: unknown[]) => rows.push(row))
+                .on('data', (row: unknown[]) => {
+                  // The SDK has already parsed this row's chunk; counting here stops the next ones.
+                  try {
+                    budget.addRow(row);
+                  } catch (error) {
+                    return stop(error);
+                  }
+                  rows.push(row);
+                })
                 .on('error', fail)
                 .on('end', () => settle(() => resolve({ columns, rows })));
             } catch (error) {
@@ -255,7 +265,7 @@ export interface SqlTableName {
   sql: string;
 }
 
-/** `resolved`: the object the name found, so a bare name's schema is known (DAT-1994). */
+/** `resolved`: the object the name found, so a bare name's schema is known. */
 export type SqlTableDescription = Omit<TableDescription, 'table'> & { table: SqlTableName; resolved: ResolvedObject };
 
 export interface DescribeTableOptions {
@@ -265,7 +275,7 @@ export interface DescribeTableOptions {
 
 /**
  * A MetadataQuery over a Snowflake connection, each statement capped at
- * STATEMENT_TIMEOUT_SECONDS, or the session's lower limit (DAT-1700). A
+ * STATEMENT_TIMEOUT_SECONDS, or the session's lower limit. A
  * statement parameter, so a pooled connection's session is left as it was.
  * None when the session's value can't be read: the statement then has no
  * server-side cap, only the client's cancel 5s after STATEMENT_TIMEOUT_SECONDS.
@@ -318,11 +328,12 @@ export class SnowflakeClient implements WarehouseClient {
     return this.redacted(this.runCapped(sql, options));
   }
 
-  private async runCapped(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  private async runCapped(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach Snowflake.
     const scan = assertReadOnlySql(sql, DIALECTS.snowflake);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
     if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new Error(`Invalid timeout: ${timeoutMs}`);
+    const budget = new ResultBudget(maxBytes);
     const ms = Math.ceil(timeoutMs);
     if (signal?.aborted) throw new QueryTimeoutError('aborted', ms);
     const binds = positionalBinds(params);
@@ -331,6 +342,7 @@ export class SnowflakeClient implements WarehouseClient {
     // isn't a number (LIMIT ?), is kept and clamped by the stream (RowLimitSyntax.keepOwnCap).
     const { columns, rows } = await executeCapped(this.connection, applyRowLimit(sql, scan, DIALECTS.snowflake, maxRows + 1).sql, {
       fetchRows: maxRows + 1,
+      budget,
       binds,
       timeoutMs: ms,
       signal,
@@ -351,7 +363,7 @@ export class SnowflakeClient implements WarehouseClient {
     return (await this.listTablesChecked(filter, deadline)).tables;
   }
 
-  /** listTables, plus why each scope's listing may be incomplete (queries.ts listTablesChecked), for list_tables to say (DAT-1938). */
+  /** listTables, plus why each scope's listing may be incomplete (queries.ts listTablesChecked), for list_tables to say. */
   listTablesChecked(filter: SnowflakeListTablesFilter = {}, deadline?: IntrospectionDeadline): Promise<{ tables: TableInfo[]; cut: string[] }> {
     return this.redacted(this.listEach(filter, deadline));
   }
@@ -388,7 +400,7 @@ export class SnowflakeClient implements WarehouseClient {
   }
 
   /**
-   * /api/health's check (DAT-1712): SELECT 1, answered by cloud services without
+   * /api/health's check: SELECT 1, answered by cloud services without
    * resuming a warehouse, auto-resume or not. Sent as it is, with no statement
    * deadline: one would first read the session's STATEMENT_TIMEOUT_IN_SECONDS
    * (SHOW PARAMETERS). The caller bounds the wait.

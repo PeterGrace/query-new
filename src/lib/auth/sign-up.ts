@@ -4,7 +4,7 @@ import type { LoginProvider } from "@/lib/auth/providers"
 import { isMultiTenant, isSignUpOpen } from "@/lib/orgs/platform"
 
 /**
- * Open sign-up (DAT-1371). Multi-tenant with SIGN_UP=open only (isSignUpOpen): anyone may
+ * Open sign-up. Multi-tenant with SIGN_UP=open only (isSignUpOpen): anyone may
  * create an account with an email their sign-in method proves is theirs. The
  * email is the identity: one profile per normalised address
  * (src/lib/db/ensure-profile.ts), so every method that proves the same address
@@ -23,7 +23,7 @@ type Env = Record<string, string | undefined>
  * Who signing in admits beyond the sign-in policy (allowed domains and emails):
  * - "policy": nobody (single-org);
  * - "accounts": members of another org, and people one has an open
- *   invitation for (multi-tenant, sign-up closed: DAT-1460), not every account;
+ *   invitation for (multi-tenant, sign-up closed), not every account;
  * - "anyone": open sign-up (isSignUpOpen).
  */
 export type Admission = "policy" | "accounts" | "anyone"
@@ -42,6 +42,16 @@ function isTrue(claim: unknown): boolean {
   return claim === true || claim === "true"
 }
 
+/**
+ * Whether Microsoft Entra ID proves the email: `email_verified`, or `xms_edov`
+ * (the tenant's domain owns the address; an optional claim the app
+ * registration must add), since any tenant admin can set any `email`. Signing
+ * in asks the same (isSignInAllowed).
+ */
+export function isEntraEmailVerified(profile: Record<string, unknown> | null | undefined): boolean {
+  return isTrue(profile?.email_verified) || isTrue(profile?.xms_edov)
+}
+
 function devSignUpAllowed(env: Env): boolean {
   // The dev login proves nothing: never a way to claim an address where it
   // could belong to someone else, which a production build (a preview
@@ -53,9 +63,7 @@ function devSignUpAllowed(env: Env): boolean {
  * Whether the method that signed `profile` in proves the email it gives:
  * - email-link: using the link proves the inbox;
  * - google, oidc: `email_verified` must be true;
- * - microsoft-entra-id: `email_verified`, or `xms_edov` (the tenant's domain
- *   owns the address; an optional claim the app registration must add), since
- *   any tenant admin can set any `email`;
+ * - microsoft-entra-id: isEntraEmailVerified;
  * - dev, outside production builds only (devSignUpAllowed);
  * - trusted-header and setup never create accounts.
  */
@@ -71,7 +79,7 @@ export function isVerifiedForSignUp(
     case "oidc":
       return isTrue(profile?.email_verified)
     case "microsoft-entra-id":
-      return isTrue(profile?.email_verified) || isTrue(profile?.xms_edov)
+      return isEntraEmailVerified(profile)
     case "credentials":
       return devSignUpAllowed(env)
     default:

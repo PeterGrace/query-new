@@ -5,7 +5,7 @@ import { SIGN_IN_ORG_ID } from "@/lib/auth/sign-in-org"
 import { takeEmailLinkRequest } from "@/lib/auth/email-link"
 import { emailLinkAdapter } from "@/lib/auth/email-link-adapter"
 import { EMAIL_LINK_RATE_LIMITED } from "@/lib/auth/email-link-constants"
-import { buildProviders, isSignInAllowed, nextToken, SETUP_ID } from "@/lib/auth/providers"
+import { buildProviders, isSignInAllowed, nextToken, refusesPlatformAdmin, SETUP_ID } from "@/lib/auth/providers"
 import { recordSignOut, SESSION_MAX_AGE_SECONDS, sessionSignedOut, SignOutTimeoutError, withSessionId } from "@/lib/auth/revoked-tokens"
 import { allowSignIn, allowSignUp, nextSessionToken } from "@/lib/auth/session-access"
 import { admission } from "@/lib/auth/sign-up"
@@ -41,15 +41,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
     await recordAuthenticationEvent("failure", provider)
   }
   const sessionToken: JwtCallback = async ({ token: current, user, account }) => {
-    // Every path below spreads it, so the sid is kept (DAT-1837). A token
-    // without one is ended, since sign-out could record nothing (DAT-1870).
+    // Every path below spreads it, so the sid is kept. A token
+    // without one is ended, since sign-out could record nothing.
     const token = withSessionId(current, Boolean(user))
     if (!token) return null
     const { allowedEmailDomains: domains, allowedEmails } = admitted(account, user)
     const next = await nextSessionToken(token, user, domains, allowedEmails, multiTenant)
     if (next || settings.source !== "first-run") return next
     // A session signed out in another browser ends here too: the owner
-    // re-read below must not revive it when getFirstRunOwners fails (DAT-1853).
+    // re-read below must not revive it when getFirstRunOwners fails.
     if (!user && typeof token.sid === "string" && (await sessionSignedOut(token.sid).catch(() => false))) return null
     // A first-run install admits its owners, and these settings can
     // predate a setup link making one (another replica's cache, or the
@@ -104,9 +104,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
         }
         try {
           const { allowedEmailDomains: domains, allowedEmails } = admitted(account, user)
-          const result = multiTenant && account?.provider !== SETUP_ID && !isSignInAllowed({ user, profile }, domains, allowedEmails)
-            ? await allowSignUp({ user, profile, provider: account?.provider }, clientIp(), admits === "anyone")
-            : await allowSignIn({ user, profile }, domains, allowedEmails)
+          const provider = account?.provider
+          // Imported here: it loads signedInSession, which imports this module.
+          const { platformAdminEmails } = await import("@/lib/platform/admins")
+          const result = refusesPlatformAdmin(providers, provider, user.email, platformAdminEmails())
+            ? false
+            : multiTenant && provider !== SETUP_ID && !isSignInAllowed({ user, profile, provider }, domains, allowedEmails)
+              ? await allowSignUp({ user, profile, provider }, clientIp(), admits === "anyone")
+              : await allowSignIn({ user, profile, provider }, domains, allowedEmails)
           if (result !== true) await failed(account?.provider)
           return result
         } catch (error) {
@@ -131,7 +136,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
         if (token.email) {
           session.user.email = token.email as string
         }
-        // For getAuthenticatedUser's streams (DAT-1837). Also in /api/auth/session's
+        // For getAuthenticatedUser's streams. Also in /api/auth/session's
         // JSON: an opaque id, which grants nothing without the cookie.
         if (typeof token.sid === "string") Object.assign(session, { authSessionId: token.sid })
         return session
@@ -143,10 +148,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
         await recordAuthenticationEvent("success", account?.provider, user.email)
       },
       // Only this browser's cookie is deleted: the session's streams in other
-      // tabs end at their next recheck once this is recorded (DAT-1837).
+      // tabs end at their next recheck once this is recorded.
       // Signing out must always work, so a write that failed even when retried
       // only gets logged: copies of the cookie then work on other replicas
-      // until it expires (DAT-1869). A timeout isn't that: the write in flight
+      // until it expires. A timeout isn't that: the write in flight
       // may still commit. DB errors log only their name; the timeout's
       // message carries no data.
       async signOut(message) {
@@ -161,7 +166,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
           }
         }
         // Left on, the cookie would resume the impersonation at the next
-        // sign-in within its hour (DAT-1854). Imported here: it loads
+        // sign-in within its hour. Imported here: it loads
         // @/lib/db/helpers, which imports this module.
         const email = message.token?.email
         if (!email) return
@@ -171,7 +176,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
         } catch (err) {
           console.error("[auth] Ending the impersonation on sign-out failed:", err instanceof Error ? err.name : "unknown")
         }
-        // The same for a platform support session (DAT-1872).
+        // The same for a platform support session.
         try {
           const { leaveSupportSession } = await import("@/lib/platform/support-session")
           await leaveSupportSession(email)

@@ -3,9 +3,10 @@ import { BodyTooLargeError, pinnedFetch } from '@/lib/net/pinned-fetch';
 import { QueryRefusedError } from '@/lib/warehouse/query-errors';
 import { beforeDeadline, CheckList, DeadlineError, filterTables, redactSecrets } from '../checks';
 import { DIALECTS } from '../dialects';
-import { ListingTooLargeError, ObjectNameError, QueryTimeoutError as SharedQueryTimeoutError } from '../errors';
+import { ListingTooLargeError, ObjectNameError, QueryTimeoutError as SharedQueryTimeoutError, ResultTooLargeError } from '../errors';
 import { decimalToJson, dedupeColumnNames, int64ToJson, toJsonSafe } from '../normalize';
 import { assertReadOnlySql } from '../read-only';
+import { readTextWithinBudget, ResultBudget } from '../result-size';
 import type {
   CatalogSnapshot,
   CatalogSnapshotOptions,
@@ -31,7 +32,7 @@ import { databricksSetupGuide, formatDuration, minimalGrants, RECOMMENDED_STATEM
 
 // Databricks SQL through the SQL Statement Execution REST API
 // (docs.databricks.com/api/workspace/statementexecution), with a fetch pinned
-// to the host policy's checked addresses (pinnedFetch): no driver (DAT-1277, W.5). @databricks/sql 3.x needs Node 22.23+/24.22+ and
+// to the host policy's checked addresses (pinnedFetch): no driver (W.5). @databricks/sql 3.x needs Node 22.23+/24.22+ and
 // ships optional native packages; 2.x is Thrift plus native lz4. There is no
 // emulator, so everything here is tested against a mock of the documented API.
 //
@@ -100,17 +101,6 @@ export class OAuthRejectedError extends DatabricksError {
   }
 }
 
-/** An answer over the transport's body cap (pinnedFetch's MAX_BODY_BYTES): the SQL must ask for less. */
-export class ResultTooLargeError extends DatabricksError {
-  constructor(cause: BodyTooLargeError) {
-    super(`The result is too large to read (over ${cause.limit / (1024 * 1024)} MiB as JSON). Narrow the query: select fewer columns or rows, or aggregate.`, {
-      errorCode: 'RESULT_TOO_LARGE',
-      cause,
-    });
-    this.name = 'ResultTooLargeError';
-  }
-}
-
 function formatSeconds(ms: number): string {
   return ms < 1000 ? `${ms}ms` : `${Math.round(ms / 100) / 10}s`;
 }
@@ -130,6 +120,7 @@ function networkCode(error: unknown): string | undefined {
 export function databricksErrorCode(error: unknown): string {
   if (error instanceof QueryRefusedError) return 'refused';
   if (error instanceof QueryTimeoutError) return 'timeout';
+  if (error instanceof ResultTooLargeError) return 'result-too-large';
   if (error instanceof DatabricksError) {
     if (error.sqlState && SQLSTATE.test(error.sqlState)) return `SQLSTATE ${error.sqlState}`;
     if (error.errorCode) return `error_code ${error.errorCode}`;
@@ -276,7 +267,8 @@ class DatabricksApi {
     return this.tokens.secrets();
   }
 
-  async request<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal, retried = false): Promise<T> {
+  /** One call; with a `budget`, its answer's bytes are counted against it as they arrive, and reading stops past it. */
+  async request<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal, budget?: ResultBudget, retried = false): Promise<T> {
     const token = await untilAborted(this.tokens.token(), signal);
     let response: Response;
     try {
@@ -293,9 +285,9 @@ class DatabricksApi {
     }
     let text: string;
     try {
-      text = await response.text();
+      text = budget ? await readTextWithinBudget(response, budget) : await response.text();
     } catch (error) {
-      if (error instanceof BodyTooLargeError) throw new ResultTooLargeError(error);
+      if (error instanceof BodyTooLargeError) throw new ResultTooLargeError(error.limit, { cause: error });
       throw error;
     }
     let json: Record<string, unknown> = {};
@@ -314,7 +306,7 @@ class DatabricksApi {
     // An OAuth token can be revoked or expire early: get a new one, once.
     if (response.status === 401 && !retried) {
       this.tokens.invalidate();
-      if ((await untilAborted(this.tokens.token(), signal)) !== token) return this.request<T>(method, path, body, signal, true);
+      if ((await untilAborted(this.tokens.token(), signal)) !== token) return this.request<T>(method, path, body, signal, budget, true);
     }
     const errorCode = typeof json.error_code === 'string' ? json.error_code : undefined;
     const detail = typeof json.message === 'string' ? `: ${json.message}` : '';
@@ -361,6 +353,8 @@ interface StatementRequest {
   parameters?: StatementParameter[];
   /** Server-side row cap: callers ask for one more row than they return, to know whether more existed. */
   rowLimit: number;
+  /** Bounds the bytes of every answer about the statement together (default DEFAULT_RESULT_MAX_BYTES): a host can send any amount per chunk. */
+  budget?: ResultBudget;
   timeoutMs: number;
   signal?: AbortSignal;
   pollIntervalMs: number;
@@ -411,12 +405,14 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 /**
  * Submits one statement, polls until it ends, reads chunks up to `rowLimit`
  * rows. At our deadline or on the caller's signal, cancels the statement and
- * rejects with QueryTimeoutError.
+ * rejects with QueryTimeoutError. Past `budget` it stops reading and rejects
+ * with ResultTooLargeError, fetching no further chunk.
  */
 async function executeStatement(api: DatabricksApi, req: StatementRequest): Promise<StatementRows> {
   if (!Number.isFinite(req.timeoutMs) || req.timeoutMs < 1) throw new Error(`Invalid timeout: ${req.timeoutMs}`);
   const timeoutMs = Math.ceil(req.timeoutMs);
   if (req.signal?.aborted) throw new QueryTimeoutError('aborted', timeoutMs);
+  const budget = req.budget ?? new ResultBudget();
 
   const controller = new AbortController();
   let stopReason: 'timeout' | 'aborted' | undefined;
@@ -449,6 +445,7 @@ async function executeStatement(api: DatabricksApi, req: StatementRequest): Prom
         query_tags: [{ key: 'app', value: 'query.new' }],
       },
       controller.signal,
+      budget,
     );
     statementId = s.statement_id;
     state = s.status?.state;
@@ -456,7 +453,7 @@ async function executeStatement(api: DatabricksApi, req: StatementRequest): Prom
     while (!TERMINAL.has(state ?? '')) {
       await sleep(interval, controller.signal);
       interval = Math.min(MAX_POLL_INTERVAL_MS, Math.ceil(interval * 1.5));
-      s = await api.request<StatementResponse>('GET', `/api/2.0/sql/statements/${encodeURIComponent(statementId)}`, undefined, controller.signal);
+      s = await api.request<StatementResponse>('GET', `/api/2.0/sql/statements/${encodeURIComponent(statementId)}`, undefined, controller.signal, budget);
       state = s.status?.state;
     }
 
@@ -481,6 +478,7 @@ async function executeStatement(api: DatabricksApi, req: StatementRequest): Prom
         `/api/2.0/sql/statements/${encodeURIComponent(statementId)}/result/chunks/${next}`,
         undefined,
         controller.signal,
+        budget,
       );
       rows.push(...(chunk.data_array ?? []));
       next = chunk.next_chunk_index;
@@ -673,11 +671,11 @@ async function introspect(
   return rows.map((row) => Object.fromEntries(columns.map((c, i) => [c.name, row[i] ?? null])));
 }
 
-/** How long one read of a warehouse's STATEMENT_TIMEOUT stands before a connection reads it again (DAT-1771). */
+/** How long one read of a warehouse's STATEMENT_TIMEOUT stands before a connection reads it again. */
 export const STATEMENT_TIMEOUT_CHECK_TTL_MS = 60 * 60_000;
 
 /**
- * Which warehouses had their STATEMENT_TIMEOUT read lately (DAT-1771), by
+ * Which warehouses had their STATEMENT_TIMEOUT read lately, by
  * workspace host and warehouse id: no secret, and never logged. A connection
  * opens per agent run, saved SQL call or block run, so without it each one
  * would send one more statement and log the same warning. A read counts from
@@ -732,10 +730,11 @@ export class DatabricksClient implements WarehouseClient {
     return this.settings.schemas.map(lower);
   }
 
-  async runQuery(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  async runQuery(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach the warehouse.
     assertReadOnlySql(sql, DIALECTS.databricks);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
+    const budget = new ResultBudget(maxBytes);
     const parameters = databricksParams(params);
     this.assertOpen();
     const started = Date.now();
@@ -744,6 +743,7 @@ export class DatabricksClient implements WarehouseClient {
       statement: sql,
       parameters,
       rowLimit: maxRows + 1,
+      budget,
       timeoutMs,
       signal,
       pollIntervalMs: this.pollIntervalMs,
@@ -769,7 +769,7 @@ export class DatabricksClient implements WarehouseClient {
   /**
    * Reads the STATEMENT_TIMEOUT this connection's statements get and logs a
    * warning when it is longer than RECOMMENDED_STATEMENT_TIMEOUT_S or can't
-   * be read (DAT-1771): test() checks it only when a connection is set up, so
+   * be read: test() checks it only when a connection is set up, so
    * one saved before that check, or whose timeout was raised since, would
    * never say. At most once per warehouse per STATEMENT_TIMEOUT_CHECK_TTL_MS
    * in this process (StatementTimeoutChecks), asked after the connection's
@@ -875,7 +875,7 @@ export class DatabricksClient implements WarehouseClient {
 
   /**
    * The warehouse's state from the SQL Warehouses API, which leaves a stopped
-   * warehouse stopped: a statement, even SELECT 1, starts it (DAT-1712).
+   * warehouse stopped: a statement, even SELECT 1, starts it.
    * Rejects when the token or the warehouse is refused, the warehouse is
    * deleted, or its health is FAILED (its clusters couldn't be brought up); a
    * stopped one is reachable (its first query starts it).
@@ -952,7 +952,7 @@ function describeStatementTimeout(effective: number): string {
 }
 
 /**
- * What a connection logs about the STATEMENT_TIMEOUT it read (DAT-1771), or
+ * What a connection logs about the STATEMENT_TIMEOUT it read, or
  * undefined when it is short enough. Names the warehouse id, never the host,
  * and only the error code of a failed read, never its message.
  */
@@ -1060,7 +1060,7 @@ async function testConnection(
     }
 
     // SET with no value returns the one in effect: the session's (none here), else the warehouse's, the workspace's, or the 2-day default.
-    // Only a warning: queries run either way (DAT-1697). Half the time left at most, so a SET that hangs leaves the grant checks
+    // Only a warning: queries run either way. Half the time left at most, so a SET that hangs leaves the grant checks
     // time to run, instead of them timing out and reading as missing grants.
     const timeout = await run('SET STATEMENT_TIMEOUT', undefined, 'rows', left() / 2).then(
       (rows) => ({ ok: true as const, value: rows[0]?.value?.trim() }),
@@ -1185,7 +1185,7 @@ export interface DatabricksAdapterOptions {
   pollIntervalMs?: number;
   /** Resolves and checks hosts against the host policy (tests swap the resolver). */
   hostGuard?: HostGuard;
-  /** Which warehouses had STATEMENT_TIMEOUT read lately (DAT-1771): default, this process's; tests pass their own, or false to send no read where they count requests. */
+  /** Which warehouses had STATEMENT_TIMEOUT read lately: default, this process's; tests pass their own, or false to send no read where they count requests. */
   statementTimeoutChecks?: StatementTimeoutChecks | false;
 }
 
@@ -1196,7 +1196,7 @@ type ResolvedOptions = Required<Omit<DatabricksAdapterOptions, 'fetch'>> & Pick<
  * again before every request (the token one included), and with redirects
  * refused rather than followed to a host nothing checked. The check gives a
  * clear error and covers IP literals; the pinned transport's lookup refuses a
- * name whose answer changed since (DNS rebinding, DAT-1719).
+ * name whose answer changed since (DNS rebinding).
  */
 function guardedFetch(fetchImpl: FetchLike, guard: HostGuard, policy: HostPolicy): FetchLike {
   return async (input, init) => {

@@ -9,7 +9,7 @@ import { queries } from '@/test-utils/query-recorder';
  * POST/DELETE /api/decks/[id]/shares: profiles.email is stored normalised by
  * ensureProfile, so the target lookup must normalise the request email too.
  * The DB's selects go through the query recorder, so a test can compare the
- * queries two answers ran (DAT-1459).
+ * queries two answers ran.
  */
 
 const DECK_ID = '55555555-5555-4555-8555-555555555555';
@@ -56,6 +56,7 @@ vi.mock('@/lib/deck/access', () => ({
 }));
 
 const { POST, DELETE } = await import('./route');
+const { getAuthenticatedUser } = await import('@/lib/db/helpers');
 
 function req(method: string, body: unknown) {
   return new NextRequest(`http://localhost/api/decks/${DECK_ID}/shares`, {
@@ -120,7 +121,7 @@ describe('/api/decks/[id]/shares', () => {
     expect(where.params).toEqual(['viewer']);
   });
 
-  it("POST answers the same, after the same single query, for an address with no account and one outside the deck's org (DAT-1371, DAT-1459)", async () => {
+  it("POST answers the same, after the same single query, for an address with no account and one outside the deck's org", async () => {
     // Neither matches a membership of the deck's org: both are the one
     // membership-by-email query, with no rows.
     const noAccount = await postWork('nobody@example.org');
@@ -133,7 +134,7 @@ describe('/api/decks/[id]/shares', () => {
     expect(insertUserAuditEvent).not.toHaveBeenCalled();
   });
 
-  it("POST in the deployment's org, multi-tenant: no account and an account the sign-in policy doesn't admit do the same work (DAT-1459)", async () => {
+  it("POST in the deployment's org, multi-tenant: no account and an account the sign-in policy doesn't admit do the same work", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     org.id = SINGLE_ORG_ID;
     const noAccount = await postWork('nobody@gmail.com');
@@ -146,7 +147,7 @@ describe('/api/decks/[id]/shares', () => {
     expect(upsert.config).toBeNull();
   });
 
-  it("DELETE only looks among the deck's own shares, so it can't probe for accounts (DAT-1371)", async () => {
+  it("DELETE only looks among the deck's own shares, so it can't probe for accounts", async () => {
     const res = await DELETE(req('DELETE', { email: 'elsewhere@example.org' }), params);
     expect(res.status).toBe(404);
     expect(queries.recorded[0].shape).toContain('"app"."deck_shares"."deck_id" = $1');
@@ -160,5 +161,32 @@ describe('/api/decks/[id]/shares', () => {
     expect(res.status).toBe(200);
     expect(recordUserAuditEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'deck.member_remove', target: DECK_ID }));
     expect(queries.recorded[0].params).toEqual([DECK_ID, 'alice@example.com']);
+  });
+});
+
+// A share made while acting as someone would outlive the impersonation.
+describe('/api/decks/[id]/shares acting as another user', () => {
+  const asOwner = (actingAs: object) =>
+    vi.mocked(getAuthenticatedUser).mockResolvedValueOnce({ id: OWNER_ID, email: 'owner@example.com', ...actingAs } as Awaited<ReturnType<typeof getAuthenticatedUser>>);
+
+  it.each([
+    { isImpersonating: true, supportSessionId: 'sess-1' },
+    { isImpersonating: true },
+    { supportSessionId: 'sess-1' },
+  ])('POST refuses sharing for %j before any lookup', async (actingAs) => {
+    asOwner(actingAs);
+    const res = await POST(req('POST', { email: 'alice@example.com', role: 'editor' }), params);
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Decks cannot be shared while acting as another user' }]);
+    expect(queries.recorded).toEqual([]);
+    expect(upsert.config).toBeNull();
+    expect(insertUserAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('DELETE still lets an acting-as owner remove a share', async () => {
+    asOwner({ isImpersonating: true });
+    queries.queue([{ id: TARGET_ID }]);
+    const res = await DELETE(req('DELETE', { email: 'alice@example.com' }), params);
+    expect(res.status).toBe(200);
+    expect(recordUserAuditEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'deck.member_remove' }));
   });
 });

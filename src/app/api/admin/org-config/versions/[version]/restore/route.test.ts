@@ -10,7 +10,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -18,7 +18,12 @@ vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 const recordAuditEventBestEffort = vi.hoisted(() => vi.fn(async (_event: unknown) => {}));
 vi.mock('@/lib/audit', () => ({ recordAuditEventBestEffort }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email.startsWith('admin@') }));
+// The admin's role in the org: owner unless a test says otherwise. Sign-in changes are an owner's.
+const access = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email.startsWith('admin@'),
+  getOrgAccess: async () => ({ role: access.role, disabled: false, profileId: 'p-1' }),
+}));
 vi.mock('@/lib/org-config/store', () => ({
   getLatestOrgConfigVersion: vi.fn(),
   getOrgConfigVersion: vi.fn(),
@@ -46,6 +51,7 @@ const { auth } = await import('@/auth');
 const store = await import('@/lib/org-config/store');
 const assetStore = await import('@/lib/org-config/brand-assets-store');
 const { invalidateAuthSettingsCache } = await import('@/lib/auth/config');
+const { SIGN_IN_OWNER_ONLY } = await import('@/lib/org-config/org-yaml-checks');
 
 const ACME = 'org:\n  id: acme\n  allowedEmailDomains: [acme.com]\n';
 const ACME_GMAIL = 'org:\n  id: acme\n  allowedEmailDomains: [acme.com, gmail.com]\n';
@@ -86,6 +92,7 @@ function restore(version: number | string, body: unknown = { expectedVersion: 5 
 
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development');
+  access.role = 'owner';
   recordAuditEventBestEffort.mockClear();
   vi.mocked(invalidateAuthSettingsCache).mockClear();
   vi.mocked(assetStore.getLatestBrandAssetInfo).mockReset().mockResolvedValue({});
@@ -127,7 +134,7 @@ describe('POST /api/admin/org-config/versions/[version]/restore', () => {
     expect(recordAuditEventBestEffort).toHaveBeenCalledWith(expect.objectContaining({ action: 'org_config.rollback', metadata: expect.objectContaining({ restoredVersion: expect.any(Number) }) }));
   });
 
-  it("answers 400 with the issues when the save's own checks refuse the restored files (DAT-1617)", async () => {
+  it("answers 400 with the issues when the save's own checks refuse the restored files", async () => {
     // A version saved before the host policy: checkRestore's strict validation passes, the save refuses.
     const issue = { file: 'org.yaml' as const, path: 'llm.baseUrl', line: 3, message: 'llm.baseUrl resolves to a private address (10.0.0.5), which this org may not use' };
     vi.mocked(store.saveOrgConfigIfLatest).mockRejectedValue(new OrgConfigError([issue]));
@@ -136,6 +143,18 @@ describe('POST /api/admin/org-config/versions/[version]/restore', () => {
     expect(await res.json()).toEqual({ error: 'Invalid org config', issues: [issue] });
     expect(invalidateAuthSettingsCache).not.toHaveBeenCalled();
     expect(recordAuditEventBestEffort).not.toHaveBeenCalled();
+  });
+
+  it('refuses an admin who is not an owner a restore that changes who may sign in with a 403, whatever is confirmed', async () => {
+    access.role = 'admin';
+    rows[1] = row(2, { orgYaml: ACME_GMAIL });
+    const res = await restore(2, { expectedVersion: 5, allowSelfLockout: true, allowConsumerDomain: true, allowOffHostKey: true });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: SIGN_IN_OWNER_ONLY });
+    expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
+    // A restore that leaves the sign-in settings as they are is still an admin's.
+    rows[1] = row(2, { orgYaml: `${ACME}  displayName: Acme\n` });
+    expect((await restore(2)).status).toBe(200);
   });
 
   it("restores the old version's evals.yaml with the rest", async () => {

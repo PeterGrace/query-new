@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { insertUserAuditEvent, recordUserAuditEvent } from '@/lib/audit';
+import { isActingAsSomeoneElse } from '@/lib/auth/acting-as';
 import { getAuthenticatedUser } from '@/lib/db/helpers';
 import { resolveOrgId } from '@/lib/orgs/context';
 import { db } from '@/lib/db';
@@ -68,6 +69,10 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
 export async function POST(req: NextRequest, { params }: RouteParams) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // The grant would outlive the impersonation: the admin could invite themselves.
+  if (isActingAsSomeoneElse(user)) {
+    return NextResponse.json({ error: 'Members cannot be invited while acting as another user' }, { status: 403 });
+  }
   const orgId = await resolveOrgId(user);
 
   const { id: sessionId } = await params;
@@ -102,7 +107,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   }
   const { email } = target;
 
-  // Multi-tenant, another org's chat reaches only its members (DAT-1459).
+  // Multi-tenant, another org's chat reaches only its members.
   const invitedProfile = await resolveInvitee(email, orgId);
   if (invitedProfile && 'refused' in invitedProfile) return NextResponse.json({ error: invitedProfile.refused }, { status: 400 });
   if (!invitedProfile) return NextResponse.json({ error: NOT_A_MEMBER }, { status: 404 });
@@ -225,6 +230,10 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
   if (!['editor', 'viewer'].includes(role)) {
     return NextResponse.json({ error: 'Role must be editor or viewer' }, { status: 400 });
+  }
+  // As for invites; making someone a viewer only takes access away.
+  if (role === 'editor' && isActingAsSomeoneElse(user)) {
+    return NextResponse.json({ error: 'Members cannot be made editors while acting as another user' }, { status: 403 });
   }
 
   const [before] = await db

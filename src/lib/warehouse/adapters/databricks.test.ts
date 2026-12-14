@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
 import { BodyTooLargeError, MAX_BODY_BYTES } from '@/lib/net/pinned-fetch';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
 import {
   createDatabricksAdapter,
@@ -14,7 +14,6 @@ import {
   DatabricksSettingsSchema,
   isDatabricksInputError,
   QueryTimeoutError,
-  ResultTooLargeError,
   STATEMENT_TIMEOUT_CHECK_TTL_MS,
   StatementTimeoutChecks,
   warehouseIdFromHttpPath,
@@ -345,7 +344,7 @@ describe('runQuery', () => {
     expect(error.message).toBe("Databricks returned HTTP 200 with a body that isn't JSON (a proxy in the way?).");
   });
 
-  // JSON can run several times the 25 MiB the inline limit counts (DAT-1741).
+  // JSON can run several times the 25 MiB the inline limit counts.
   it('reports a result over the body cap as too large, an input error that says to narrow the query', async () => {
     mock.onStatement = () => numbers(5000);
     // A chunk read as pinnedFetch errors one over MAX_BODY_BYTES.
@@ -356,11 +355,71 @@ describe('runQuery', () => {
     const big = createDatabricksAdapter({ baseUrl: () => mock.url, pollIntervalMs: 10, hostGuard: ANY_HOST, fetch: overCap });
     const error = await failure((await big.connect(settings(), PAT_SECRETS)).runQuery('SELECT n FROM big', { ...RUN, maxRows: 4500 }));
     expect(error).toBeInstanceOf(ResultTooLargeError);
-    expect(error).toBeInstanceOf(DatabricksError);
-    expect(error.message).toBe('The result is too large to read (over 256 MiB as JSON). Narrow the query: select fewer columns or rows, or aggregate.');
+    expect(error.message).toBe('The result is too large to read (over 256 MiB). Narrow the query: select fewer columns or rows, or aggregate.');
     expect(error.cause).toBeInstanceOf(BodyTooLargeError);
-    expect(big.errorCode(error)).toBe('error_code RESULT_TOO_LARGE');
+    expect(big.errorCode(error)).toBe('result-too-large');
     expect(big.isInputError(error)).toBe(true);
+  });
+
+  describe('the byte budget (maxBytes)', () => {
+    it('drops an inline answer past the budget: cancels the body and reads no more of it', async () => {
+      const source = { pulled: 0, cancelled: false };
+      const encoder = new TextEncoder();
+      // One huge cell in the POST's answer, never ending.
+      const endless: typeof fetch = async (input, init) =>
+        String(input).endsWith('/api/2.0/sql/statements')
+          ? new Response(
+              new ReadableStream({
+                pull: (controller) => {
+                  source.pulled++;
+                  controller.enqueue(encoder.encode(source.pulled === 1 ? '{"statement_id":"stmt-1","status":{"state":"SUCCEEDED"},"result":{"data_array":[["' : 'x'.repeat(100)));
+                },
+                cancel: () => {
+                  source.cancelled = true;
+                },
+              }),
+            )
+          : fetch(input, init);
+      const huge = createDatabricksAdapter({ baseUrl: () => mock.url, pollIntervalMs: 10, hostGuard: ANY_HOST, fetch: endless, statementTimeoutChecks: false });
+      const error = await failure((await huge.connect(settings(), PAT_SECRETS)).runQuery("SELECT repeat('x', 100000000)", { ...RUN, maxBytes: 1_000 }));
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect(error.message).toBe('The result is too large to read (over 1000 bytes). Narrow the query: select fewer columns or rows, or aggregate.');
+      expect(source.pulled).toBeLessThan(20);
+      expect(source.cancelled).toBe(true);
+      expect(mock.requests).toEqual([]);
+    });
+
+    it('stops at the chunk that passes the budget and requests no later one', async () => {
+      mock.onStatement = () => ({ ...numbers(5000), chunkSize: 100 });
+      const client = await connect();
+      const error = await failure(client.runQuery('SELECT n FROM big', { maxRows: 10_000, timeoutMs: 5_000, maxBytes: 5_000 }));
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      const chunkPaths = mock.requests.filter((r) => r.path.includes('/result/chunks/'));
+      expect(chunkPaths.length).toBeGreaterThan(0);
+      expect(chunkPaths.length).toBeLessThan(10);
+      // SUCCEEDED already: nothing left to cancel.
+      expect(mock.requests.some((r) => r.path.endsWith('/cancel'))).toBe(false);
+      expect(adapter.errorCode(error)).toBe('result-too-large');
+      expect(client.errorCode(error)).toBe('result-too-large');
+      expect(adapter.isInputError(error)).toBe(true);
+    });
+
+    it('returns a multi-chunk result under the budget unchanged', async () => {
+      mock.onStatement = () => ({ ...numbers(5000), chunkSize: 1000 });
+      const client = await connect();
+      const plain = await client.runQuery('SELECT n FROM big', { ...RUN, maxRows: 10_000 });
+      const budgeted = await client.runQuery('SELECT n FROM big', { ...RUN, maxRows: 10_000, maxBytes: 1_000_000 });
+      expect(budgeted).toEqual({ ...plain, usage: { ...plain.usage, durationMs: budgeted.usage.durationMs } });
+      expect(budgeted.rows).toHaveLength(5000);
+      expect(budgeted.truncated).toBe(false);
+      expect(mock.requests.filter((r) => r.path.includes('/result/chunks/')).map((r) => r.path.split('/').pop())).toEqual(['1', '2', '3', '4', '1', '2', '3', '4']);
+    });
+
+    it('refuses an invalid budget before anything reaches the workspace', async () => {
+      const client = await connect();
+      await expect(client.runQuery('SELECT 1', { ...RUN, maxBytes: 0 })).rejects.toThrow('Invalid maxBytes: 0');
+      expect(mock.requests).toHaveLength(0);
+    });
   });
 
   it('walks next_chunk_index until the cap, and to the end when under it', async () => {
@@ -470,7 +529,7 @@ describe('runQuery', () => {
     expect(error).toBeInstanceOf(DatabricksError);
     expect(error.message).toContain('[TABLE_OR_VIEW_NOT_FOUND]');
     expect(adapter.errorCode(error)).toBe('SQLSTATE 42P01');
-    // What query history records for it (DAT-1944): the client's own code.
+    // What query history records for it: the client's own code.
     expect(client.errorCode(error)).toBe('SQLSTATE 42P01');
     expect(adapter.isInputError(error)).toBe(true);
   });
@@ -613,7 +672,7 @@ describe('introspection', () => {
     expect(seen?.params).toEqual([]);
   });
 
-  it('throws rather than return a schema list cut at 10,000 rows, naming schemas, not the configured ones (DAT-1997)', async () => {
+  it('throws rather than return a schema list cut at 10,000 rows, naming schemas, not the configured ones', async () => {
     const rows: Row[] = Array.from({ length: 10_001 }, (_, i) => [`s${String(i).padStart(5, '0')}`, '0']);
     mock.onStatement = () => ({ columns: [col('schema_name', 'STRING'), col('table_count', 'BIGINT')], rows });
     await expect((await connect({ catalog: 'prod' })).listSchemas()).rejects.toMatchObject({
@@ -661,7 +720,7 @@ describe('introspection', () => {
     const client = await connect();
     await expect(client.describeTable({ schema: 'staging', name: 'x' })).rejects.toThrow(/not found \(or not visible/);
     await expect(client.describeTable({ catalog: 'other', schema: 'marts', name: 'x' })).rejects.toThrow(/not found/);
-    // Our words naming only what it was given and the configured catalog: the agent tool passes it on as it is (DAT-1826).
+    // Our words naming only what it was given and the configured catalog: the agent tool passes it on as it is.
     await expect(client.describeTable({ schema: 'staging', name: 'x' })).rejects.toBeInstanceOf(ObjectNameError);
     expect(mock.requests).toHaveLength(0);
     mock.onStatement = () => ({ columns: [col('column_name', 'STRING')], rows: [] });
@@ -672,7 +731,7 @@ describe('introspection', () => {
   it('throws rather than return a table list cut at 10,000 rows', async () => {
     const rows: Row[] = Array.from({ length: 10_001 }, (_, i) => ['marts', `t${String(i).padStart(5, '0')}`, 'MANAGED', null]);
     mock.onStatement = () => ({ columns: [col('table_schema', 'STRING'), col('table_name', 'STRING'), col('table_type', 'STRING'), col('comment', 'STRING')], rows });
-    // A ListingTooLargeError, which the agent's tools hand on as it is (DAT-1826).
+    // A ListingTooLargeError, which the agent's tools hand on as it is.
     await expect((await connect()).listTables({ pattern: 't10000' })).rejects.toMatchObject({
       name: 'ListingTooLargeError',
       message: "More than 10,000 tables in main.marts, main.finance: an incomplete list isn't returned. Configure fewer schemas.",
@@ -750,7 +809,7 @@ describe('OAuth M2M', () => {
   });
 });
 
-// DAT-1712: /api/health's check, which must not start a stopped warehouse.
+// /api/health's check, which must not start a stopped warehouse.
 describe('ping', () => {
   it.each(['RUNNING', 'STOPPED', 'STOPPING', 'STARTING'])('reads a %s warehouse from the warehouses API and sends no statement', async (state) => {
     mock.warehouse = { status: 200, body: { id: WAREHOUSE, name: 'Analytics', state } };
@@ -822,7 +881,7 @@ describe('ping', () => {
   });
 });
 
-// DAT-1771: test() reads STATEMENT_TIMEOUT only when a connection is set up; connections read it again after their first statement, once per warehouse per hour.
+// test() reads STATEMENT_TIMEOUT only when a connection is set up; connections read it again after their first statement, once per warehouse per hour.
 describe('STATEMENT_TIMEOUT on every connection', () => {
   // The shared adapter turns the check off so the request counts above stay exact; each test here gets its own cache and clock.
   let clock: number;
@@ -1073,7 +1132,7 @@ describe('test()', () => {
     expect(JSON.stringify(result)).not.toMatch(SECRET_PATTERN);
   });
 
-  // DAT-1697: the Statement Execution API takes no timeout, so the warehouse's or workspace's STATEMENT_TIMEOUT is all that stops a statement this process left behind.
+  // The Statement Execution API takes no timeout, so the warehouse's or workspace's STATEMENT_TIMEOUT is all that stops a statement this process left behind.
   describe('statement timeout', () => {
     const FIX = [
       '-- On this warehouse only: statement_timeout in the SQL warehouses API (Beta, no UI). Send it with the warehouse\'s other settings, as GET /api/2.0/sql/warehouses/abc123def456 returns them; it restarts a running warehouse.',
@@ -1266,6 +1325,11 @@ describe('errors', () => {
     expect(isDatabricksInputError(new DatabricksError('x', { sqlState: '08000' }))).toBe(false);
     expect(isDatabricksInputError(new DatabricksError('[X] y', { errorCode: 'DEADLINE_EXCEEDED' }))).toBe(false);
     expect(databricksErrorCode(new DatabricksError('x', { state: 'CANCELED' }))).toBe('state CANCELED');
+  });
+
+  it('classifies a result past its byte budget as an input error', () => {
+    expect(databricksErrorCode(new ResultTooLargeError(1_000))).toBe('result-too-large');
+    expect(isDatabricksInputError(new ResultTooLargeError(1_000))).toBe(true);
   });
 
   it('reports an unreachable workspace without a secret', async () => {

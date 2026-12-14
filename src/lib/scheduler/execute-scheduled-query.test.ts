@@ -6,6 +6,8 @@ import { notifications, scheduledQueryRuns, SINGLE_ORG_ID } from '@/lib/db/schem
 import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
 import { slowQueries } from '@/lib/warehouse/__fixtures__/slow-query';
 import { QUERY_FAILED_MESSAGE } from '@/lib/warehouse/query-failure';
+import { ResultTooLargeError } from '@/lib/warehouse/errors';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 import { RESULT_TRUNCATED_NOTE } from './truncated-run';
 
@@ -17,8 +19,8 @@ import { RESULT_TRUNCATED_NOTE } from './truncated-run';
 // statements issued, not Postgres.
 //
 // Report mode: a tripped check runs the report query. The run must keep the
-// check query and threshold rule it ran with (DAT-1280); a run without a
-// report query keeps the rule (DAT-1352).
+// check query and threshold rule it ran with; a run without a
+// report query keeps the rule.
 
 type Query = Parameters<PgDialect['sqlToQuery']>[0];
 const dialect = new PgDialect();
@@ -91,7 +93,7 @@ const connectWarehouse = vi.hoisted(() =>
     return { id: 'conn' };
   }),
 );
-// SnowflakeClient.runQuery (DAT-1642), called with the pooled connection first. The report-mode item's check reads
+// SnowflakeClient.runQuery, called with the pooled connection first. The report-mode item's check reads
 // "changes" and its report "waterfall"; anything else gets one row.
 const runQuery = vi.hoisted(() =>
   vi.fn(async (_conn: unknown, sql: string, _options: RunQueryOptions): Promise<QueryResult> => {
@@ -269,7 +271,7 @@ describe('executeCheck owner check', () => {
       selects = [...loaded(schedule(ORG)), [{ id: 'bob' }]];
       expect(await executeCheck('chk-1', ORG)).toMatchObject({ run: { id: 'run-1' } });
       expect(getAuthSettings).not.toHaveBeenCalled();
-      // The owner check: the check, its job and the count come first, and the unset schedule's re-read after (DAT-1702).
+      // The owner check: the check, its job and the count come first, and the unset schedule's re-read after.
       expect(selectWheres[3]).toContain('exists (select 1 from "app"."org_memberships"');
       expect(selectWheres[3]).not.toContain('member_profile');
       expect(claims()[0]).toContain('last_run_at = NOW()');
@@ -316,14 +318,14 @@ describe('executeCheck owner check', () => {
     expect(claims()[0]).toContain('next_run_at <= NOW()');
     expect(inserted).toEqual([scheduledQueryRuns]);
     expect(insertedValues[0]).toEqual({ scheduledQueryId: 'sq1', checkId: 'chk-1', status: 'running' });
-    // Started through its check too: scheduled_query_runs has no org_id (DAT-2000).
+    // Started through its check too: scheduled_query_runs has no org_id.
     expect(executed).toContain('UPDATE app.scheduled_query_runs SET started_at = NOW() WHERE id = $1 AND check_id = $2');
     expect(connectWarehouse).toHaveBeenCalledWith({ purpose: 'scheduled-query', orgId: ORG, requesterId: null, ownerId: 'bob' }, undefined, expect.anything());
     // Logged to the org's query history as the owner's; nobody clicked Run now.
     // The run checked the org's warehouse limits once, itself; its queries don't again.
     expect(checkWarehouseLimits).toHaveBeenCalledWith(ORG);
-    // The whole result up to SAVED_SQL_MAX_ROWS, under the schedule's deadline (DAT-1642).
-    expect(runQuery).toHaveBeenCalledWith({ id: 'conn' }, 'select 1', { maxRows: 100_000, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] });
+    // The whole result up to SAVED_SQL_MAX_ROWS, under the schedule's deadline.
+    expect(runQuery).toHaveBeenCalledWith({ id: 'conn' }, 'select 1', { maxRows: 100_000, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] });
     expect(queryLogs).toEqual([{ orgId: ORG, userId: 'bob', actingUserId: null, purpose: 'scheduled-query', scheduledQueryId: 'sq1', skipLimitCheck: true, connectionId: 'warehouse' }]);
   });
 });
@@ -471,7 +473,7 @@ describe('executeCheck in report mode', () => {
   });
 });
 
-// DAT-1645: a scheduled query is cancelled on the warehouse at its deadline, so it can't hold the schedule's lock and the org's warehouse for good.
+// A scheduled query is cancelled on the warehouse at its deadline, so it can't hold the schedule's lock and the org's warehouse for good.
 describe('executeCheck with a slow query', () => {
   withReportItem();
 
@@ -589,7 +591,7 @@ describe("executeCheck over the org's warehouse limits", () => {
         release: vi.fn(),
       }),
     }) as never);
-    const outcome = await admission.run(SINGLE_ORG_ID, 'chk-1', () => executeCheck('chk-1', SINGLE_ORG_ID));
+    const outcome = await admission.run(SINGLE_ORG_ID, 'u-1', 'chk-1', () => executeCheck('chk-1', SINGLE_ORG_ID));
     expect(outcome).toEqual({ acquired: false });
     expect(runQuery).not.toHaveBeenCalled();
     expect(connectWarehouse).not.toHaveBeenCalled();
@@ -633,7 +635,7 @@ describe("executeCheck over the org's LLM budget", () => {
     expect(payload).toMatchObject({ thresholdTriggered: true, run: { id: 'run-1' } });
   });
 
-  // DAT-1586: the tick read the schedule before its owner's account deletion committed.
+  // The tick read the schedule before its owner's account deletion committed.
   it('completes the run when its alert is skipped for an owner deleted meanwhile, and notifies no one', async () => {
     item({ ...REPORT_ITEM, reportSqlQuery: null });
     notificationSkipped = true;
@@ -646,7 +648,7 @@ describe("executeCheck over the org's LLM budget", () => {
   });
 });
 
-// DAT-1558 (W.8): the check and the report run on the scheduled query's connection.
+// W.8: the check and the report run on the scheduled query's connection.
 describe('executeCheck on its connection', () => {
   withReportItem();
 
@@ -657,13 +659,13 @@ describe('executeCheck on its connection', () => {
     const ctx = { purpose: 'scheduled-query', orgId: SINGLE_ORG_ID, requesterId: null, ownerId: 'u-1' };
     expect(connectWarehouse.mock.calls).toEqual([[ctx, 'finance', { id: 'finance' }], [ctx, 'finance', { id: 'finance' }]]);
     expect(runQuery.mock.calls.map(([, sql]) => sql)).toEqual(['SELECT deal FROM changes', 'SELECT deal, arr FROM waterfall']);
-    // Both in history on that connection (DAT-1628).
+    // Both in history on that connection.
     expect(queryLogs).toEqual([expect.objectContaining({ connectionId: 'finance' }), expect.objectContaining({ connectionId: 'finance' })]);
     expect(insertedValues[0]).toEqual({ scheduledQueryId: 'sq-1', checkId: 'chk-1', status: 'running', connectionId: 'finance' });
     expect(sets.some((s) => 'connectionId' in s)).toBe(false);
   });
 
-  // DAT-1702 review: a save that moves the default while the check runs pins nothing this run re-reads.
+  // From review: a save that moves the default while the check runs pins nothing this run re-reads.
   it('runs the report of an unset schedule on the default the check ran on, not on one a save made while the check ran', async () => {
     item(REPORT_ITEM);
     connectWarehouse.mockImplementationOnce(async (_ctx, id, chosen) => {
@@ -724,7 +726,7 @@ describe('executeCheck on its connection', () => {
   });
 });
 
-// DAT-1668: a scheduled query on a connection of another engine than Snowflake.
+// A scheduled query on a connection of another engine than Snowflake.
 const otherEngine = vi.hoisted(() => ({
   runQuery: vi.fn(async (sql: string, _options: unknown): Promise<{ columns: string[]; rows: Record<string, unknown>[]; truncated: boolean; usage: { durationMs: number } }> => ({
     columns: sql.includes('waterfall') ? ['deal', 'arr'] : ['deal'],
@@ -746,7 +748,7 @@ vi.mock('@/lib/warehouse/connections', () => ({
   }),
 }));
 
-describe('executeCheck on another engine (DAT-1668)', () => {
+describe('executeCheck on another engine', () => {
   withReportItem();
 
   beforeEach(() => {
@@ -777,8 +779,8 @@ describe('executeCheck on another engine (DAT-1668)', () => {
     expect(otherEngine.connect).toHaveBeenCalledTimes(1);
     expect(otherEngine.connect.mock.calls[0][2]).toEqual({ hostPolicy: { allowPrivate: expect.any(Boolean) } });
     expect(otherEngine.runQuery.mock.calls).toEqual([
-      ['SELECT deal FROM changes', { maxRows: 100_000, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
-      ['SELECT deal, arr FROM waterfall', { maxRows: 100_000, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
+      ['SELECT deal FROM changes', { maxRows: 100_000, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
+      ['SELECT deal, arr FROM waterfall', { maxRows: 100_000, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
     ]);
     expect(queryLogs.map((l) => l.connectionId)).toEqual(['app_db', 'app_db']);
     expect(sets.at(-1)).toMatchObject({ status: 'completed', resultRowCount: 1, resultColumns: ['deal', 'arr'] });
@@ -786,7 +788,7 @@ describe('executeCheck on another engine (DAT-1668)', () => {
     expect(otherEngine.close).toHaveBeenCalledTimes(1);
   });
 
-  // DAT-1702: a save that moves the default pins the unset schedule to the outgoing one; read again after resolving the default.
+  // A save that moves the default pins the unset schedule to the outgoing one; read again after resolving the default.
   it('runs on the Snowflake connection a save pinned the schedule to after it was read, not on the new default of another engine', async () => {
     selects.push([{ connectionId: 'warehouse' }]);
     connectWarehouse.mockImplementation(async (_ctx, id, chosen) => {
@@ -822,7 +824,7 @@ describe('executeCheck on another engine (DAT-1668)', () => {
     expect(otherEngine.close).toHaveBeenCalledTimes(1);
   });
 
-  // As on Snowflake (DAT-1642): the same cap, and the same rule past it.
+  // As on Snowflake: the same cap, and the same rule past it.
   it('completes a run with no threshold on the first rows of a result over the cap, and says so', async () => {
     item({ ...REPORT_ITEM, connectionId: 'app_db', thresholdEnabled: false, reportSqlQuery: null });
     otherEngine.runQuery.mockResolvedValueOnce({ columns: ['deal'], rows: [{ deal: 'Acme' }], truncated: true, usage: { durationMs: 2 } });
@@ -832,6 +834,19 @@ describe('executeCheck on another engine (DAT-1668)', () => {
     expect(sets.at(-1)).toMatchObject({ status: 'completed', resultRowCount: 1, error: RESULT_TRUNCATED_NOTE });
     expect(payload?.run).toMatchObject({ resultTruncated: true, checkResultTruncated: false });
     expect(inserted).not.toContain(notifications);
+    expect(otherEngine.close).toHaveBeenCalledTimes(1);
+  });
+
+  // A byte budget leaves no prefix to go on with: the adapter stops reading mid-result.
+  it('fails a run with no threshold whose result is past the byte budget, with the advice to narrow it', async () => {
+    item({ ...REPORT_ITEM, connectionId: 'app_db', thresholdEnabled: false, reportSqlQuery: null });
+    otherEngine.isInputError.mockReturnValue(true);
+    otherEngine.runQuery.mockRejectedValueOnce(new ResultTooLargeError(LARGE_RESULT_MAX_BYTES));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await executeCheck('chk-1', SINGLE_ORG_ID, true);
+    error.mockRestore();
+
+    expect(sets.at(-1)).toMatchObject({ status: 'failed', error: 'The result is too large to read (over 64 MiB). Narrow the query: select fewer columns or rows, or aggregate.' });
     expect(otherEngine.close).toHaveBeenCalledTimes(1);
   });
 
@@ -886,7 +901,7 @@ describe('executeCheck on another engine (DAT-1668)', () => {
     expect(sets.at(-1)).toMatchObject({ status: 'failed', error: 'column "dael" does not exist' });
   });
 
-  // DAT-1907: BigQuery, MySQL and Databricks hand a DATE over as its text, whose parseFloat is the year.
+  // BigQuery, MySQL and Databricks hand a DATE over as its text, whose parseFloat is the year.
   it.each(['first_value', 'sum', 'avg'])('computes no %s from a DATE column, so a threshold on it never trips on the year', async (metric) => {
     item({ ...REPORT_ITEM, reportSqlQuery: null, connectionId: 'app_db', thresholdMetric: metric, thresholdColumn: 'day', thresholdOperator: 'gt', thresholdValue: '2000' });
     otherEngine.runQuery.mockResolvedValueOnce({ columns: ['day'], rows: [{ day: '2024-01-01' }, { day: '2024-02-01' }], truncated: false, usage: { durationMs: 2 } });

@@ -14,9 +14,9 @@ export function isAllowedEmailDomain(email: string, allowedDomains: readonly str
 
 /**
  * isAllowedEmailDomain's shape check with any dotted hostname as the domain:
- * for open sign-up (DAT-1371), where no domain list applies. Mailbox syntax
+ * for open sign-up, where no domain list applies. Mailbox syntax
  * ('<a@mailinator.com>', 'a@(x)mailinator.com') is refused: the mailer would
- * deliver to the bare address, while the disposable-domain check (DAT-1473)
+ * deliver to the bare address, while the disposable-domain check
  * would read the domain with the '>' or comment still on it.
  */
 export function isEmailAddress(email: string): boolean {
@@ -35,6 +35,16 @@ export function isEmailAddress(email: string): boolean {
 export function isAllowedSignInEmail(email: string, allowedDomains: readonly string[], allowedEmails: readonly string[] = []): boolean {
   if (isAllowedEmailDomain(email, allowedDomains)) return true;
   return typeof email === 'string' && allowedEmails.includes(normalizeEmail(email));
+}
+
+/**
+ * Whether the local part has a "+tag" (bob+x@acme.com). Most mail systems
+ * deliver it to bob@'s inbox, but it is another profile, so a disabled or
+ * removed bob could sign back in through it with a fresh one: no sign-in
+ * method admits it.
+ */
+export function isPlusAddressed(email: string): boolean {
+  return email.split('@')[0].includes('+');
 }
 
 /**

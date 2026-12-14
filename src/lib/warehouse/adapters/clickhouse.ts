@@ -15,12 +15,13 @@ import {
 import { hostGuard as defaultHostGuard, HostRefusedError, TENANT_HOST_POLICY, type HostGuard, type HostPolicy } from '@/lib/net/host-policy';
 import { QueryRefusedError } from '@/lib/warehouse/query-errors';
 import { beforeDeadline, CheckList, DeadlineError, filterTables, redactSecrets } from '../checks';
-import { ObjectNameError, QueryTimeoutError } from '../errors';
+import { ObjectNameError, QueryTimeoutError, ResultTooLargeError } from '../errors';
 import { QUERY_DEADLINES_MS, type QueryDeadlinePurpose } from '../deadlines';
 import { DIALECTS } from '../dialects';
 import { decimalToJson, dedupeColumnNames, int64ToJson, toJsonSafe } from '../normalize';
 import { assertReadOnlySql, SqlRefusedError } from '../read-only';
 import { applyRowLimit } from '../row-limit';
+import { DEFAULT_RESULT_MAX_BYTES, readWithinBudget, ResultBudget, type ByteSource } from '../result-size';
 import type {
   CatalogSnapshot,
   CatalogSnapshotOptions,
@@ -45,7 +46,7 @@ import { clickHouseForm } from '../forms/clickhouse';
 import { clickHouseSetupGuide, MAX_EXECUTION_TIME_S, sqlName } from '../guides/clickhouse';
 
 // ClickHouse Cloud and self-hosted, over the HTTP interface with
-// @clickhouse/client (DAT-1567, W.15). The layers below were verified on a
+// @clickhouse/client (W.15). The layers below were verified on a
 // ClickHouse 26.11 server with client 1.25:
 // 1. a SELECT-only user is the boundary (setupGuide, and test() reads SHOW GRANTS);
 // 2. every request carries readonly=1 together with our caps: the server then
@@ -59,14 +60,14 @@ import { clickHouseSetupGuide, MAX_EXECUTION_TIME_S, sqlName } from '../guides/c
 // read caps can't travel then, so calls are refused rather than run without them,
 // and so are calls under profile overflow modes other than 'throw'.
 // The time limit sent is never above the MAX of the profile's constraint on
-// max_execution_time, read once per client (DAT-1699): that MAX is how a
+// max_execution_time, read once per client: that MAX is how a
 // customer caps query.new. The profile's default isn't a limit (the setup
 // guide's is 60, below the 110s routes wait), since ours replaces it.
-// Nor is the limit sent below that constraint's MIN, which refuses less
-// (DAT-1769): a call shorter than the MIN is still stopped at its own deadline,
+// Nor is the limit sent below that constraint's MIN, which refuses less:
+// a call shorter than the MIN is still stopped at its own deadline,
 // by the client.
 // Under a CONST constraint on it no time limit is sent: the server refuses
-// any (DAT-1805), and the value the profile fixes is the limit.
+// any, and the value the profile fixes is the limit.
 // HTTP requests are independent, so concurrent calls need no queue.
 
 // ---------------------------------------------------------------------------
@@ -79,7 +80,9 @@ export { ClickHouseSettingsSchema, type ClickHouseSettings } from '../settings/c
 
 export interface ClickHouseResultSetLike {
   response_headers: ResponseHeaders;
-  json(): Promise<unknown>;
+  /** The rows in batches as they arrive; pipes the response body (readRows). */
+  stream(): AsyncIterable<{ json(): unknown }[]>;
+  close(): void;
 }
 
 export interface ClickHouseQueryArgs {
@@ -311,6 +314,7 @@ export function clickHouseCode(error: unknown): string | undefined {
 
 export function clickHouseErrorCode(error: unknown): string {
   if (error instanceof QueryRefusedError) return 'refused';
+  if (error instanceof ResultTooLargeError) return 'result-too-large';
   if (error instanceof QueryTimeoutError) return 'timeout';
   if (findProfileError(error)) return 'profile';
   const code = clickHouseCode(error);
@@ -351,7 +355,7 @@ function findProfileError(error: unknown): ClickHouseProfileError | undefined {
  * inside) are not: rewriting the SQL can't fix them.
  */
 export function isClickHouseInputError(error: unknown): boolean {
-  if (error instanceof QueryRefusedError) return true;
+  if (error instanceof QueryRefusedError || error instanceof ResultTooLargeError) return true;
   if (error instanceof QueryTimeoutError || findProfileError(error)) return false;
   const engine = findClickHouseError(error);
   return engine !== undefined && INPUT_ERROR_CODES.has(engine.code);
@@ -370,7 +374,7 @@ const TLS_CODES = new Set([
 
 /** Our error for a failed call: the server's message redacted, the original as `cause`; 159 as a timeout. */
 function wrapQueryError(error: unknown, secrets: readonly string[], timeoutMs: number): Error {
-  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError || error instanceof ClickHouseProfileError) return error;
+  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError || error instanceof ClickHouseProfileError || error instanceof ResultTooLargeError) return error;
   if (clickHouseCode(error) === TIMEOUT_EXCEEDED) return new QueryTimeoutError('timeout', callLimitMs(timeoutMs), { cause: error });
   if (!findClickHouseError(error) && clickHouseCode(error)) {
     // A network failure: the plain words from describeClickHouseConnectError, without the host (it's in the settings).
@@ -511,6 +515,25 @@ interface Fetched {
   summary: Summary;
 }
 
+/**
+ * The rows rs.json() gives (an error the server sends mid-body still throws,
+ * from stream()), with the response body's bytes counted against `budget` as
+ * they arrive: past it `stop` drops the transfer and the read rejects with
+ * ResultTooLargeError. Counting parsed rows would come too late: stream()
+ * holds an unfinished line whole, so a body with no newline grows unbounded.
+ */
+async function readRows(rs: ClickHouseResultSetLike, budget: ResultBudget, stop: () => void): Promise<unknown[]> {
+  // First: stream() pipes the body, so it flows before we listen.
+  const batches = rs.stream();
+  // The body before the line splitter is the result set's private _stream (client 1.25); no public way to it.
+  const body = (rs as unknown as { _stream: ByteSource })._stream;
+  return readWithinBudget(body, budget, stop, async () => {
+    const rows: unknown[] = [];
+    for await (const batch of batches) for (const row of batch) rows.push(row.json());
+    return rows;
+  });
+}
+
 export interface ClickHouseSessionOptions {
   maxBytesToRead?: number;
   maxRowsToRead?: number;
@@ -547,7 +570,7 @@ export const OVERFLOW_MODES = [
 
 /**
  * The MIN and MAX of the user's constraint on max_execution_time (NULL without one), asked without per-request settings;
- * readonly is 1 under a CONST constraint, which shows no MAX, with the value it fixes (DAT-1805).
+ * readonly is 1 under a CONST constraint, which shows no MAX, with the value it fixes.
  */
 const EXECUTION_TIME_MAX_SQL = "SELECT value, min, max, readonly FROM system.settings WHERE name = 'max_execution_time'";
 
@@ -629,11 +652,11 @@ export class ClickHouseSession {
   private profileLooseModes: string[] | null = [];
   /**
    * The MAX of the profile's constraint on max_execution_time, in seconds: undefined until the server answers,
-   * null without one or when its answer is unusable (the call limit is then MAX_EXECUTION_TIME_S, as before DAT-1699).
+   * null without one or when its answer is unusable (the call limit is then MAX_EXECUTION_TIME_S, as without a constraint).
    * Under a CONST constraint, the value it fixes.
    */
   private executionTimeMaxS: number | null | undefined;
-  /** The profile holds max_execution_time with CONST: any value sent, even its own, is refused (452 "should not be changed"), so none is (DAT-1805). */
+  /** The profile holds max_execution_time with CONST: any value sent, even its own, is refused (452 "should not be changed"), so none is. */
   private executionTimeConst = false;
   /** The MIN of that constraint, in seconds; null without one, until read, or under CONST. */
   private executionTimeMinS: number | null = null;
@@ -652,17 +675,17 @@ export class ClickHouseSession {
     return this.options.secrets ?? [];
   }
 
-  /** The profile's MAX for max_execution_time (under CONST, the value it fixes), in seconds, once read (DAT-1768). */
+  /** The profile's MAX for max_execution_time (under CONST, the value it fixes), in seconds, once read. */
   get profileExecutionTimeMaxS(): number | null | undefined {
     return this.executionTimeMaxS;
   }
 
-  /** Whether that limit is a CONST constraint's fixed value rather than a MAX: Test connection's note differs (DAT-1768). */
+  /** Whether that limit is a CONST constraint's fixed value rather than a MAX: Test connection's note differs. */
   get profileExecutionTimeConst(): boolean {
     return this.executionTimeConst;
   }
 
-  /** The profile's own max_execution_time, in seconds, once read: what stops queries under a readonly=1 profile, since query.new sends it no settings (DAT-1768). */
+  /** The profile's own max_execution_time, in seconds, once read: what stops queries under a readonly=1 profile, since query.new sends it no settings. */
   get profileExecutionTimeValueS(): number | null {
     return this.executionTimeValueS;
   }
@@ -674,16 +697,18 @@ export class ClickHouseSession {
   }
 
   /** What every request carries, unless the profile refuses per-request settings. */
-  requestSettings(timeoutMs: number): ClickHouseQuerySettings {
+  requestSettings(timeoutMs: number, maxBytes = DEFAULT_RESULT_MAX_BYTES): ClickHouseQuerySettings {
     return {
       readonly: '1',
       // 0 means no limit, so never round down to it. A MIN above the call's limit is sent as is, since the server
-      // refuses less (DAT-1769); the client timer still stops the call at its deadline (guarded).
+      // refuses less; the client timer still stops the call at its deadline (guarded).
       ...(!this.executionTimeConst && {
         max_execution_time: Math.max(1, Math.ceil(this.limitMs(timeoutMs) / 1000), this.executionTimeMinS ?? 0),
       }),
       ...(this.options.maxBytesToRead !== undefined && { max_bytes_to_read: String(this.options.maxBytesToRead) }),
       ...(this.options.maxRowsToRead !== undefined && { max_rows_to_read: String(this.options.maxRowsToRead) }),
+      // The call's byte budget: the server stops there rather than build the whole result (wait_end_of_query buffers it).
+      max_result_bytes: String(maxBytes),
       // A profile's 'break' would turn a cap into a partial result that looks complete.
       ...Object.fromEntries(OVERFLOW_MODES.map((name) => [name, 'throw'])),
       output_format_json_quote_64bit_integers: 1,
@@ -693,15 +718,16 @@ export class ClickHouseSession {
     };
   }
 
-  async fetch(query: string, timeoutMs: number, params?: Record<string, unknown>, signal?: AbortSignal): Promise<Fetched> {
+  /** One call; `budget` bounds the bytes it reads, shared by the retry under a readonly=1 profile as the time limit is. */
+  async fetch(query: string, timeoutMs: number, params?: Record<string, unknown>, signal?: AbortSignal, budget = new ResultBudget()): Promise<Fetched> {
     if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new Error(`Invalid timeout: ${timeoutMs}`);
     const started = Date.now();
     if (this.executionTimeMaxS === undefined && !this.profileReadOnly) await this.readExecutionTimeMax(callLimitMs(timeoutMs), started + callLimitMs(timeoutMs), signal);
     const ms = this.limitMs(timeoutMs);
     const deadline = started + ms;
-    if (this.profileReadOnly) return this.withoutSettings(query, ms, deadline, params, signal);
+    if (this.profileReadOnly) return this.withoutSettings(query, ms, deadline, params, signal, budget);
     try {
-      return await this.guarded(query, ms, deadline, params, signal, this.requestSettings(ms));
+      return await this.guarded(query, ms, deadline, params, signal, this.requestSettings(ms, budget.maxBytes), budget);
     } catch (error) {
       if (clickHouseCode(error) !== READONLY || !findClickHouseError(error)) throw error;
       const probe = await this.profileProbe(deadline, signal).catch((probeError: unknown) => {
@@ -716,7 +742,7 @@ export class ClickHouseSession {
       if (probe?.readonly !== '1') throw error;
       this.profileReadOnly = true;
       this.profileLooseModes = probe.looseModes;
-      return this.withoutSettings(query, ms, deadline, params, signal);
+      return this.withoutSettings(query, ms, deadline, params, signal, budget);
     }
   }
 
@@ -730,7 +756,7 @@ export class ClickHouseSession {
   private async readExecutionTimeMax(ms: number, deadline: number, signal: AbortSignal | undefined): Promise<void> {
     const readDeadline = Math.min(deadline, Date.now() + PROBE_TIMEOUT_MS);
     try {
-      const { names, rows } = await this.guarded(EXECUTION_TIME_MAX_SQL, ms, readDeadline, undefined, signal, undefined);
+      const { names, rows } = await this.guarded(EXECUTION_TIME_MAX_SQL, ms, readDeadline, undefined, signal, undefined, new ResultBudget());
       const column = (name: string) => rows[0]?.[names.indexOf(name)];
       this.executionTimeConst = String(column('readonly')) === '1';
       this.executionTimeMaxS = constraintSeconds(column(this.executionTimeConst ? 'value' : 'max'));
@@ -754,8 +780,16 @@ export class ClickHouseSession {
   /**
    * Under a readonly=1 profile: no per-request settings, so refused when read
    * caps are configured or an overflow mode isn't 'throw'; the rest of the call's time.
+   * No max_result_bytes either: only the client's count bounds the result.
    */
-  private withoutSettings(query: string, ms: number, deadline: number, params: Record<string, unknown> | undefined, signal: AbortSignal | undefined): Promise<Fetched> {
+  private withoutSettings(
+    query: string,
+    ms: number,
+    deadline: number,
+    params: Record<string, unknown> | undefined,
+    signal: AbortSignal | undefined,
+    budget: ResultBudget,
+  ): Promise<Fetched> {
     if (this.profileLooseModes === null) {
       return Promise.reject(
         new ClickHouseProfileError(
@@ -790,7 +824,7 @@ export class ClickHouseSession {
       );
     }
     if (Date.now() >= deadline) return Promise.reject(new QueryTimeoutError('timeout', ms));
-    return this.guarded(query, ms, deadline, params, signal, undefined);
+    return this.guarded(query, ms, deadline, params, signal, undefined, budget);
   }
 
   /**
@@ -804,7 +838,7 @@ export class ClickHouseSession {
     const timeout = AbortSignal.timeout(limitMs);
     const ask = async (query: string) => {
       const rs = await this.client.query({ query, format: 'JSONCompactEachRowWithNamesAndTypes', abort_signal: signal ? AbortSignal.any([timeout, signal]) : timeout });
-      return ((await rs.json()) as unknown[][])[2] ?? [];
+      return ((await readRows(rs, new ResultBudget(), () => rs.close())) as unknown[][])[2] ?? [];
     };
     try {
       let row: unknown[];
@@ -834,7 +868,7 @@ export class ClickHouseSession {
    * grace period when the server enforces max_execution_time too) or the
    * caller's abort, the request is aborted, KILL QUERY is tried for its
    * query_id (it may lack the privilege; that's fine), and the call rejects
-   * with QueryTimeoutError.
+   * with QueryTimeoutError. Past `budget` the same, but with ResultTooLargeError.
    */
   private async guarded(
     query: string,
@@ -843,6 +877,7 @@ export class ClickHouseSession {
     params: Record<string, unknown> | undefined,
     signal: AbortSignal | undefined,
     settings: ClickHouseQuerySettings | undefined,
+    budget: ResultBudget,
   ): Promise<Fetched> {
     if (signal?.aborted) throw new QueryTimeoutError('aborted', timeoutMs);
     const queryId = randomUUID();
@@ -856,8 +891,12 @@ export class ClickHouseSession {
         ...(params && { query_params: params }),
         ...(settings && { clickhouse_settings: settings }),
       });
-      // json() (not text()) surfaces an error sent after the HTTP 200 as a ClickHouseError.
-      const data = (await rs.json()) as unknown[][];
+      // Rows (not text()) surface an error sent after the HTTP 200 as a ClickHouseError.
+      const data = (await readRows(rs, budget, () => {
+        rs.close();
+        controller.abort();
+        void this.kill(queryId);
+      })) as unknown[][];
       if (!Array.isArray(data) || data.length < 2) throw new Error('ClickHouse sent no column names and types');
       return { names: data[0].map(String), types: data[1].map(String), rows: data.slice(2), summary: readSummary(rs.response_headers) };
     })();
@@ -888,14 +927,18 @@ export class ClickHouseSession {
 
   private async stop(reason: 'timeout' | 'aborted', timeoutMs: number, queryId: string, controller: AbortController): Promise<QueryTimeoutError> {
     controller.abort();
-    // The server keeps running a query whose HTTP client went away.
+    await this.kill(queryId);
+    return new QueryTimeoutError(reason, timeoutMs);
+  }
+
+  /** KILL QUERY for a request we dropped, best effort: the server keeps running a query whose HTTP client went away. */
+  private async kill(queryId: string): Promise<void> {
     const kill = this.client.command({
       query: 'KILL QUERY WHERE query_id = {id:String} ASYNC',
       query_params: { id: queryId },
       abort_signal: AbortSignal.timeout(KILL_TIMEOUT_MS),
     });
     await beforeDeadline(kill, Date.now() + KILL_TIMEOUT_MS).catch(() => {});
-    return new QueryTimeoutError(reason, timeoutMs);
   }
 
   close(): Promise<void> {
@@ -966,12 +1009,13 @@ class ClickHouseWarehouseClient implements WarehouseClient {
     return clickHouseErrorCode(error);
   }
 
-  async runQuery(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  async runQuery(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach the server.
     const scan = assertReadOnlySql(sql, DIALECTS.clickhouse);
     const clause = topLevelClause(scan.masked);
     if (clause) throw new SqlRefusedError(`it has a ${clause} clause; query.new sets the ${clause === 'FORMAT' ? 'output format' : 'query settings'} itself, so leave it out`);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
+    const budget = new ResultBudget(maxBytes);
     const values = namedParams(params);
     const limited = applyRowLimit(sql, scan, DIALECTS.clickhouse, maxRows + 1);
     // Trailing comments and semicolons off: the client appends FORMAT after the query.
@@ -979,7 +1023,7 @@ class ClickHouseWarehouseClient implements WarehouseClient {
     const query = limited.mode === 'unchanged' ? limited.sql.slice(0, limited.sql.length - (sql.length - scan.codeEnd)) : limited.sql;
     const started = Date.now();
     try {
-      const fetched = await this.session.fetch(query, timeoutMs, values, signal);
+      const fetched = await this.session.fetch(query, timeoutMs, values, signal, budget);
       // SELECT a.id, b.id: both values survive, as id and id_2.
       const columns = dedupeColumnNames(fetched.names);
       const rows = toRows({ ...fetched, names: columns });
@@ -1259,7 +1303,7 @@ function appliedExecutionTime(session: ClickHouseSession): AppliedExecutionTime 
 
 /**
  * A note naming the query paths whose own limit (at most MAX_EXECUTION_TIME_S) the max_execution_time the server applies
- * cuts short, since every query is then stopped there without saying so (DAT-1768); none otherwise. Each kind has its fix:
+ * cuts short, since every query is then stopped there without saying so; none otherwise. Each kind has its fix:
  * a CONST is replaced with a MAX; a readonly=1 profile's value is raised (with WRITABLE, which lifts a CONST readonly=1
  * may hide, or keeping CHANGEABLE_IN_READONLY when that is the constraint); a MAX is raised.
  */
@@ -1374,7 +1418,7 @@ async function testConnection(
     try {
       // Plain, without per-request settings: a sign-in failure shouldn't hide behind a settings refusal.
       const rs = await beforeDeadline(client.query({ query: SESSION_SQL, format: 'JSONCompactEachRowWithNamesAndTypes', abort_signal: AbortSignal.timeout(remaining()) }), deadline);
-      const data = (await beforeDeadline(rs.json(), deadline)) as unknown[][];
+      const data = (await beforeDeadline(readRows(rs, new ResultBudget(), () => rs.close()), deadline)) as unknown[][];
       [row] = toRows({ names: data[0].map(String), types: data[1].map(String), rows: data.slice(2), summary: {} });
     } catch (error) {
       if (error instanceof DeadlineError) throw error;

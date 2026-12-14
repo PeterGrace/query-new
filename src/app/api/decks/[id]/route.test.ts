@@ -5,7 +5,7 @@ import type { DeckRole } from '@/lib/deck/access';
 import { queries } from '@/test-utils/query-recorder';
 
 /**
- * PATCH /api/decks/[id] (DAT-1829): the body must be a JSON object and a given
+ * PATCH /api/decks/[id]: the body must be a JSON object and a given
  * title a non-empty string, as on POST /api/decks. A JSON null body threw on
  * body.title as a 500, a blank title was saved and a non-string one silently
  * dropped. Checked against Postgres in ../source-session.db.test.ts.
@@ -18,7 +18,8 @@ const ORG_ID = '22222222-2222-4222-8222-222222222222';
 const updates = vi.hoisted(() => [] as Record<string, unknown>[]);
 const update = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/db', async () => ({ db: { update, select: (await import('@/test-utils/query-recorder')).recordingDb.select } }));
-vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: USER_ID, email: 'u@example.test' }) }));
+const actingAs = vi.hoisted(() => ({ fields: {} as Record<string, unknown> }));
+vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: USER_ID, email: 'u@example.test', ...actingAs.fields }) }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => ORG_ID }));
 vi.mock('@/lib/audit', () => ({ recordUserAuditEvent: async () => {} }));
 // Who gets which role is tested in src/lib/deck/access.test.ts; here each test sets it.
@@ -36,6 +37,7 @@ function patchRaw(body?: string) {
 
 beforeEach(() => {
   access.role = 'owner';
+  actingAs.fields = {};
   queries.reset();
   updates.length = 0;
   update.mockReset();
@@ -63,7 +65,7 @@ describe('PATCH /api/decks/[id] body', () => {
     },
   );
 
-  // DAT-1830: decks.title had no limit.
+  // decks.title had no limit.
   it('refuses a title over DECK_TITLE_MAX with a 400 and writes nothing', async () => {
     const res = await patchRaw(JSON.stringify({ title: 'x'.repeat(DECK_TITLE_MAX + 1) }));
     expect(res.status).toBe(400);
@@ -91,7 +93,7 @@ describe('PATCH /api/decks/[id] body', () => {
     expect(updates[0]).not.toHaveProperty('title');
   });
 
-  // DAT-1858: decks.subtitle had no limit.
+  // decks.subtitle had no limit.
   it('refuses a subtitle over DECK_SUBTITLE_MAX with a 400 and writes nothing', async () => {
     const res = await patchRaw(JSON.stringify({ subtitle: 's'.repeat(DECK_SUBTITLE_MAX + 1) }));
     expect(res.status).toBe(400);
@@ -108,7 +110,7 @@ describe('PATCH /api/decks/[id] body', () => {
 });
 
 /**
- * GET /api/decks/[id] (DAT-1931): an editor gets each slide's query, connection
+ * GET /api/decks/[id]: an editor gets each slide's query, connection
  * label and speaker notes; a viewer gets the public DTO, which has none of them,
  * not even a SQL key stored inside a slide's config. Checked against Postgres in
  * src/lib/deck/connection-label.db.test.ts, which CI doesn't run.
@@ -153,5 +155,32 @@ describe('GET /api/decks/[id] by role', () => {
     const { status } = await get('none');
     expect(status).toBe(403);
     expect(queries.recorded).toEqual([]);
+  });
+});
+
+// Sharing with the org while acting as someone would outlive the impersonation.
+describe('PATCH /api/decks/[id] visibility acting as another user', () => {
+  it.each([
+    { isImpersonating: true, supportSessionId: 'sess-1' },
+    { isImpersonating: true },
+    { supportSessionId: 'sess-1' },
+  ])('refuses sharing with the org for %j, writing nothing', async (fields) => {
+    actingAs.fields = fields;
+    const res = await patchRaw(JSON.stringify({ title: 'Q3', visibility: 'org' }));
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Decks cannot be shared while acting as another user' }]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('still lets an acting-as owner make it private', async () => {
+    actingAs.fields = { isImpersonating: true };
+    const res = await patchRaw(JSON.stringify({ visibility: 'private' }));
+    expect(res.status).toBe(200);
+    expect(updates).toEqual([expect.objectContaining({ visibility: 'private' })]);
+  });
+
+  it('the real owner still shares it with the org', async () => {
+    const res = await patchRaw(JSON.stringify({ visibility: 'org' }));
+    expect(res.status).toBe(200);
+    expect(updates).toEqual([expect.objectContaining({ visibility: 'org' })]);
   });
 });

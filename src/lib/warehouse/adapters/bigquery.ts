@@ -15,10 +15,11 @@ import {
 } from '@google-cloud/bigquery';
 import { QueryRefusedError } from '@/lib/warehouse/query-errors';
 import { beforeDeadline, CheckList, DeadlineError, filterTables, redactSecrets } from '../checks';
-import { ListingTooLargeError, ObjectNameError, QueryTimeoutError } from '../errors';
+import { ListingTooLargeError, ObjectNameError, QueryTimeoutError, ResultTooLargeError } from '../errors';
 import { DIALECTS } from '../dialects';
 import { decimalToJson, dedupeColumnNames, int64ToJson, toJsonSafe } from '../normalize';
 import { assertReadOnlySql, SqlRefusedError } from '../read-only';
+import { ResultBudget } from '../result-size';
 import type {
   CatalogSnapshot,
   CatalogSnapshotOptions,
@@ -45,7 +46,7 @@ import { bigQueryConnection, type BigQuerySettings, parseDatasetEntry, type Data
 import { bigQueryForm } from '../forms/bigquery';
 import { bigQuerySetupGuide, domainScopedNote, grantViewer } from '../guides/bigquery';
 
-// Google BigQuery (DAT-1276, W.4). There is no read-only session and one query
+// Google BigQuery (W.4). There is no read-only session and one query
 // text can be a multi-statement script, so the layers are, strongest first:
 // 1. IAM: dataViewer on the datasets, jobUser on the billing project
 //    (setupGuide; test() probes for write access);
@@ -236,6 +237,7 @@ export function bigQueryErrorCode(error: unknown): string {
   if (error instanceof BytesCapError) return 'refused-bytes';
   if (error instanceof QueryRefusedError) return 'refused';
   if (error instanceof QueryTimeoutError) return 'timeout';
+  if (error instanceof ResultTooLargeError) return 'result-too-large';
   const info = bigQueryErrorInfo(error);
   if (info.reason) return `reason ${info.reason}`;
   if (info.auth) return `auth ${info.auth}`;
@@ -249,7 +251,7 @@ export function bigQueryErrorCode(error: unknown): string {
  * errors, sign-in and timeouts are not.
  */
 export function isBigQueryInputError(error: unknown): boolean {
-  if (error instanceof QueryRefusedError) return true;
+  if (error instanceof QueryRefusedError || error instanceof ResultTooLargeError) return true;
   if (error instanceof QueryTimeoutError) return false;
   const info = bigQueryErrorInfo(error);
   return info.reason !== undefined && INPUT_REASONS.has(info.reason) && !(info.reason === 'accessDenied' && lacksJobsCreate(info));
@@ -263,10 +265,10 @@ export function isBigQueryInputError(error: unknown): boolean {
  * cancelled by someone (a user, or us), and stays that error.
  */
 function wrapQueryError(error: unknown, secrets: readonly string[], timeoutMs: number, sent?: { jobTimeoutMs: number; ranMs: number }): Error {
-  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError) return error;
+  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError || error instanceof ResultTooLargeError) return error;
   const { reason } = bigQueryErrorInfo(error);
   if (reason === 'timeout') return new QueryTimeoutError('timeout', timeoutMs, { cause: error });
-  // Unverified against real BigQuery (DAT-1710): the 'stopped' reason, and that it comes no earlier than the limit by our clock.
+  // Unverified against real BigQuery: the 'stopped' reason, and that it comes no earlier than the limit by our clock.
   if (reason === 'stopped' && sent && sent.ranMs >= sent.jobTimeoutMs) return new QueryTimeoutError('timeout', sent.jobTimeoutMs, { cause: error });
   const message = error instanceof Error ? error.message : String(error);
   return new Error(redactSecrets(`Query execution failed: ${message}`, secrets), { cause: error });
@@ -416,7 +418,7 @@ interface ExecuteOptions extends RunQueryOptions {
   ownJobTimeout?: boolean;
 }
 
-/** The billing project's effective default_query_job_timeout_ms, as set on the project or the organization (DAT-1698). */
+/** The billing project's effective default_query_job_timeout_ms, as set on the project or the organization. */
 export function customerJobTimeoutSql(location: string): string {
   return `SELECT option_value FROM ${q(`region-${location.toLowerCase()}`)}.INFORMATION_SCHEMA.EFFECTIVE_PROJECT_OPTIONS WHERE option_name = 'default_query_job_timeout_ms'`;
 }
@@ -490,7 +492,7 @@ export class BigQueryClient implements WarehouseClient {
   }
 
   /**
-   * A dry run of SELECT 1 (DAT-1712): it checks the key and bigquery.jobs.create
+   * A dry run of SELECT 1: it checks the key and bigquery.jobs.create
    * and uses no slots. A real SELECT 1 bills no bytes on demand, but under an
    * Editions reservation it can scale the autoscaler, billed a minute at least.
    */
@@ -560,14 +562,16 @@ export class BigQueryClient implements WarehouseClient {
    * One query: the dry-run checks, the job, then pages of getQueryResults
    * until maxRows + 1 rows or the last page (a page can hold fewer rows than
    * asked when they are large). `truncated` means a row past maxRows exists.
+   * A page that takes the rows past maxBytes ends the read with ResultTooLargeError.
    * The time limit is jobTimeoutMs on the job (never above the customer's
    * default, jobTimeoutFor), and a client-side timer (timeout plus a grace
    * period) that, like the signal and close(), cancels the job and rejects
    * with QueryTimeoutError.
    */
-  async execute(sql: string, { maxRows, timeoutMs, params, signal, dryRunChecks, ownJobTimeout }: ExecuteOptions): Promise<QueryResult> {
+  async execute(sql: string, { maxRows, maxBytes, timeoutMs, params, signal, dryRunChecks, ownJobTimeout }: ExecuteOptions): Promise<QueryResult> {
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
     if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new Error(`Invalid timeout: ${timeoutMs}`);
+    const budget = new ResultBudget(maxBytes);
     this.assertOpen();
     const ms = Math.ceil(timeoutMs);
     if (signal?.aborted) throw new QueryTimeoutError('aborted', ms);
@@ -628,6 +632,8 @@ export class BigQueryClient implements WarehouseClient {
           ...(pageToken && { pageToken }),
         });
         if (response?.jobComplete === false) continue;
+        // Counted as sent, before the parse: Google caps a page at about 10 MB, so that is the most read past the budget.
+        for (const row of page as TableRow[]) budget.addRow(row);
         if (!schema) {
           const fields = response?.schema?.fields ?? [];
           columns = dedupeColumnNames(fields.map((f) => String(f.name)));
@@ -971,7 +977,7 @@ async function testConnection(
     }
     checks.set('query', 'pass', `SELECT 1 ran in ${where}: ${email} can create jobs (bigquery.jobs.create).`);
 
-    // Read once by the SELECT 1 above, as by every connection's first job (DAT-1698); only a warning when unreadable (DAT-1709).
+    // Read once by the SELECT 1 above, as by every connection's first job; only a warning when unreadable.
     const read = await beforeDeadline(client.readCustomerJobTimeout(), deadline);
     if (read.ok) {
       checks.set(

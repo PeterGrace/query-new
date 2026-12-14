@@ -6,7 +6,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -82,7 +82,7 @@ describe('POST', () => {
     sendEmail.mockRejectedValueOnce(new EmailNotConfiguredError());
     let res = await POST();
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toMatch(/Email is not set up for this organization: an admin can set it up in Settings → Admin → Email/);
+    expect((await res.json()).error).toMatch(/Email is not set up for this organization: an owner can set it up in Settings → Admin → Email/);
 
     sendEmail.mockRejectedValueOnce(new EmailSendError('Sending through resend failed: Resend returned 403'));
     res = await POST();

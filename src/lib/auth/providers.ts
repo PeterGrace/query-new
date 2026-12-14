@@ -6,11 +6,11 @@ import type { Provider } from "next-auth/providers"
 import type { CredentialsConfig } from "next-auth/providers/credentials"
 import type { JWT } from "next-auth/jwt"
 import { isDeploymentOidcSecretRef, MULTI_TENANT_ENTRA_TENANTS, type AuthProvider } from "@/lib/org-config/schema"
-import { isAllowedSignInEmail, isEmailAddress, normalizeEmail } from "@/lib/auth/validation"
+import { isAllowedSignInEmail, isEmailAddress, isPlusAddressed, normalizeEmail } from "@/lib/auth/validation"
 import { emailLinkProvider, fixedAuthOrigin } from "@/lib/auth/email-link"
 import { EMAIL_LINK_ID } from "@/lib/auth/email-link-constants"
 import { SETUP_ID } from "@/lib/auth/setup-constants"
-import type { Admission } from "@/lib/auth/sign-up"
+import { isEntraEmailVerified, type Admission } from "@/lib/auth/sign-up"
 import { guardedFetch } from "@/lib/net/guarded-fetch"
 import { TENANT_HOST_POLICY, type HostPolicy } from "@/lib/net/host-policy"
 
@@ -51,22 +51,30 @@ export interface EnabledProvider {
   name: string
 }
 
-/** A sign-in method with its secret resolved: what buildProviders turns into Auth.js providers. */
+/**
+ * A sign-in method with its secret resolved: what buildProviders turns into Auth.js providers.
+ * `orgVouched` marks a method org config defined whose proof of the email the
+ * deployment doesn't vouch for: an issuer other than its AUTH_* one, or an
+ * email link, sent by whatever sender the org config names. Any admin could
+ * point those at an IdP or mail server of their own, so they never sign in a
+ * platform admin (refusesPlatformAdmin).
+ */
 export type LoginProvider =
   | { type: "google"; clientId: string; clientSecret: string }
-  | { type: "microsoft-entra-id"; clientId: string; clientSecret: string; issuer: string }
+  | { type: "microsoft-entra-id"; clientId: string; clientSecret: string; issuer: string; orgVouched?: true }
   | {
       type: "oidc"
       name: string
       issuer: string
       clientId: string
       clientSecret: string
-      /** Set when org config picked the issuer: its discovery, token and userinfo requests go through it (DAT-1591). */
+      /** Set when org config picked the issuer: its discovery, token and userinfo requests go through it. */
       hostPolicy?: HostPolicy
+      orgVouched?: true
     }
   | { type: "trusted-header"; emailHeader: string }
   | { type: "dev" }
-  | { type: "email-link"; origin: string }
+  | { type: "email-link"; origin: string; orgVouched?: true }
   | { type: "setup" }
 
 // Multi-tenant Entra endpoints accept any tenant, whose admins can set any
@@ -213,6 +221,9 @@ export interface ConfigLoginProviders {
  *
  * An oidc method's requests to its issuer and the endpoints it names go
  * through `hostPolicy`, the org's (hostPolicyForOrg).
+ *
+ * An oidc or Entra method on an issuer other than the deployment's, and every
+ * email-link method, are marked `orgVouched` (LoginProvider).
  */
 export async function configLoginProviders(
   specs: readonly AuthProvider[],
@@ -250,7 +261,15 @@ export async function configLoginProviders(
           break
         }
         const clientSecret = await secret(spec)
-        if (clientSecret) providers.push({ type: "microsoft-entra-id", clientId: spec.clientId, clientSecret, issuer })
+        if (clientSecret) {
+          providers.push({
+            type: "microsoft-entra-id",
+            clientId: spec.clientId,
+            clientSecret,
+            issuer,
+            ...(!sameIssuer(issuer, env.AUTH_MICROSOFT_ENTRA_ID_ISSUER) && { orgVouched: true }),
+          })
+        }
         break
       }
       case "oidc": {
@@ -260,7 +279,15 @@ export async function configLoginProviders(
         }
         const clientSecret = await secret(spec)
         if (clientSecret) {
-          providers.push({ type: "oidc", name: spec.name ?? "SSO", issuer: spec.issuer, clientId: spec.clientId, clientSecret, hostPolicy })
+          providers.push({
+            type: "oidc",
+            name: spec.name ?? "SSO",
+            issuer: spec.issuer,
+            clientId: spec.clientId,
+            clientSecret,
+            hostPolicy,
+            ...(!sameIssuer(spec.issuer, env.AUTH_OIDC_ISSUER) && { orgVouched: true }),
+          })
         }
         break
       }
@@ -283,7 +310,7 @@ export async function configLoginProviders(
           warnings.push(
             "email-link sign-in disabled: the deployment must set AUTH_URL to the app's public URL, so sign-in links never take their host from the request",
           )
-        } else if (await isEmailConfigured()) providers.push({ type: "email-link", origin })
+        } else if (await isEmailConfigured()) providers.push({ type: "email-link", origin, orgVouched: true })
         else warnings.push("email-link sign-in disabled: email is not configured (an email section in the org config, or EMAIL_PROVIDER and EMAIL_FROM)")
         break
       }
@@ -382,10 +409,10 @@ export function tokenEmail(
 
 /**
  * Version stamped on every JWT at sign-in. Bump to invalidate every session
- * issued before it. 2 = DAT-1162: end of the email-only credentials login,
+ * issued before it. 2: end of the email-only credentials login,
  * whose sessions would otherwise keep refreshing (signIn never re-runs).
- * 3 = DAT-1870: every session carries the sid it signed in with, which
- * sign-out records. A cookie from before DAT-1837 had none, so signing it out
+ * 3: every session carries the sid it signed in with, which
+ * sign-out records. A cookie from before sids had none, so signing it out
  * recorded nothing, and each copy that refreshed since took a sid of its own,
  * which signing out the original doesn't name.
  */
@@ -395,7 +422,7 @@ export const AUTH_TOKEN_VERSION = 3
  * The jwt callback. Returns null (no session) for a token minted before
  * AUTH_TOKEN_VERSION or whose email may no longer sign in (isAllowedSignInEmail);
  * that is re-checked on every refresh, not only at sign-in. With `multiTenant`
- * (DAT-1371) any account keeps its session: the token was only
+ * any account keeps its session: the token was only
  * minted through the signIn gate, and which org it may act in is decided per
  * request (src/lib/orgs/context.ts), the domain policy included. Only /api/auth/*
  * responses delete the cookie: server-side auth() drops the deletion, and
@@ -422,23 +449,47 @@ export function nextToken(
 }
 
 /**
- * signIn gate for every provider: the email must be allowed (isAllowedSignInEmail) and,
- * when the IdP profile carries `email_verified`, verified.
+ * signIn gate for every provider: the email must be allowed (isAllowedSignInEmail),
+ * have no "+tag" (isPlusAddressed) and, when the IdP profile carries
+ * `email_verified`, be verified. Microsoft Entra ID must prove it as for
+ * sign-up (isEntraEmailVerified), `provider` being the Auth.js provider id.
  */
 export function isSignInAllowed(
   {
     user,
     profile,
+    provider,
   }: {
     user?: { email?: string | null } | null
-    profile?: { email_verified?: unknown } | null
+    profile?: Record<string, unknown> | null
+    provider?: string
   },
   allowedDomains: readonly string[],
   allowedEmails: readonly string[] = [],
 ): boolean {
   const email = user?.email
-  if (!email || !isAllowedSignInEmail(email, allowedDomains, allowedEmails)) return false
+  if (!email || isPlusAddressed(email) || !isAllowedSignInEmail(email, allowedDomains, allowedEmails)) return false
+  if (provider === "microsoft-entra-id") return isEntraEmailVerified(profile)
   const verified = profile?.email_verified
   if (verified !== undefined && verified !== true && verified !== "true") return false
   return true
+}
+
+/**
+ * Whether signing in with `providerId` (an Auth.js provider id) must refuse
+ * `email` because it is a platform admin's (`platformAdmins`, the normalized
+ * PLATFORM_ADMIN_EMAILS): only a method the deployment vouches for signs one
+ * in, never an orgVouched one, nor one missing from `providers`. Multi-tenant,
+ * the deployment org's methods sign in every account, so an admin of that org
+ * could otherwise add an IdP of their own and sign in as a platform admin.
+ */
+export function refusesPlatformAdmin(
+  providers: readonly LoginProvider[],
+  providerId: string | undefined,
+  email: string | null | undefined,
+  platformAdmins: ReadonlySet<string>,
+): boolean {
+  if (!email || !platformAdmins.has(normalizeEmail(email))) return false
+  const used = providers.find((p) => (p.type === "dev" ? DEV_CREDENTIALS_ID : p.type) === providerId)
+  return !used || ("orgVouched" in used && used.orgVouched === true)
 }

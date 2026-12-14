@@ -9,6 +9,7 @@ import { isSnowflakeInputError, pooledSnowflakeClient } from '@/lib/warehouse/ad
 import { queryErrorCode } from '@/lib/warehouse/query-errors';
 import { csvStream, DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { startQueryDeadline } from '@/lib/warehouse/deadlines';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import { queryFailure } from '@/lib/warehouse/query-failure';
 import { connectOtherEngine, runOnOtherEngine, type OtherEngineClient } from '@/lib/warehouse/saved-sql';
 import { legacyUnsetSqlTargetNow } from '@/lib/org-config/store';
@@ -21,13 +22,13 @@ export const maxDuration = 120;
 const MAX_SQL_LENGTH = 100_000;
 
 // Viewers and public visitors may run their own SQL here only because every
-// query runs as the service user. A per-user runAs (DAT-1272) would run it as
+// query runs as the service user. A per-user runAs would run it as
 // the session owner: this stops compiling until the route gates on edit rights.
 const _serviceRunAsOnly: WarehouseRunAs extends 'service' ? true : never = true;
 
 /**
  * GET /api/download/query?sessionId= — the connections the session's SQL editor
- * offers (DAT-1679): the org's enabled ones, the default first, any of which a
+ * offers: the org's enabled ones, the default first, any of which a
  * POST's `connectionId` takes. For whoever may download on the session, as POST.
  */
 export async function GET(request: NextRequest) {
@@ -69,22 +70,23 @@ export async function GET(request: NextRequest) {
  *
  * Takes `{ sql, sessionId, connectionId?, useDefault? }`: the Download CSV
  * button of a chat answer and the session's SQL editor. `connectionId` (the
- * answer's or its statement's, #657 and DAT-1679, or the one picked in the
+ * answer's or its statement's, #657, or the one picked in the
  * editor) must be an enabled connection of the caller's org.
  * `useDefault` (the editor with no answer to follow, or an answer whose SQL ran
- * on several connections, DAT-1679) runs it on the org's default. With neither
- * it is a chat answer from before answers recorded their connection, so it runs where the one-time pin (DAT-1739) sends such saved SQL:
+ * on several connections) runs it on the org's default. With neither
+ * it is a chat answer from before answers recorded their connection, so it runs where the one-time pin sends such saved SQL:
  * on the default while that is Snowflake, else on the Snowflake default it last
  * ran on, or it is refused with a 400 when that is gone or another engine now.
  * A connection of another engine than Snowflake runs it through its adapter, as
- * run_sql (DAT-1668); Snowflake runs it on SnowflakeClient.runQuery, as
- * run_sql does (DAT-1642). Anyone with a role on the session, or any user of a
+ * run_sql; Snowflake runs it on SnowflakeClient.runQuery, as
+ * run_sql does. Anyone with a role on the session, or any user of a
  * public one, may download. The adapter's runQuery refuses SQL that is not one
  * read-only statement and fetches at most DOWNLOAD_ROW_LIMIT + 1 rows however
  * large the SQL's own LIMIT; the extra row only tells a cut result
- * (`X-Truncated: true`) from a complete one. A failure is answered by
- * queryFailure: one caused by the
- * SQL (refused, doesn't compile, bad data) is a 400 with the warehouse's message,
+ * (`X-Truncated: true`) from a complete one. It reads at most
+ * LARGE_RESULT_MAX_BYTES of them, and fails past that (ResultTooLargeError).
+ * A failure is answered by queryFailure: one caused by the
+ * SQL (refused, doesn't compile, bad data, too large) is a 400 with the warehouse's message,
  * without the accounts, hosts and paths it names; one refused by the org's
  * warehouse limits a 429 with the limit's; one past its deadline (startQueryDeadline, the login included)
  * a 504, cancelled on the warehouse as it is when the request is dropped; a
@@ -150,7 +152,7 @@ export async function POST(request: NextRequest) {
   }
 
   const warehouseCtx = { purpose: 'download', orgId, requesterId: user.id, ownerId: access.ownerId } as const;
-  // Started before the connect, so a slow login counts against it (DAT-1740).
+  // Started before the connect, so a slow login counts against it.
   const deadline = startQueryDeadline('download', request.signal);
   const chosen: ChosenConnection = {};
   const snowflakeConn = pooledSnowflakeClient(await resolveWarehouse(warehouseCtx, connectionId, chosen, { deadline: deadline.left() }));
@@ -174,8 +176,8 @@ export async function POST(request: NextRequest) {
   const log = { orgId, ...queryLogUser(user), purpose: 'download', sessionId, connectionId: chosen.id ?? null } as const;
   let result: QueryResult;
   try {
-    // Snowflake through its adapter too (DAT-1642): rows by position under unique names, NUMBER exact, dates as the session's text.
-    result = await runOnOtherEngine(other ?? { client: snowflakeConn! }, sql, { maxRows: DOWNLOAD_ROW_LIMIT, log, deadline: deadline.left() });
+    // Snowflake through its adapter too: rows by position under unique names, NUMBER exact, dates as the session's text.
+    result = await runOnOtherEngine(other ?? { client: snowflakeConn! }, sql, { maxRows: DOWNLOAD_ROW_LIMIT, maxBytes: LARGE_RESULT_MAX_BYTES, log, deadline: deadline.left() });
   } catch (error) {
     console.error(`[download/query] Query failed (${who}): ${queryErrorCode(error)}`);
     // The caller wrote this SQL, viewers too, so its own error is theirs to read.

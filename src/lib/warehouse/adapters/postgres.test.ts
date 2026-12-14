@@ -8,8 +8,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
 import { AMBIENT_IDENTITY, passwordsSent, startupSent } from '@/lib/net/__fixtures__/pg-password-server';
 import { QUERY_DEADLINES_MS, queryDeadline } from '../deadlines';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
+import { DEFAULT_RESULT_MAX_BYTES, ResultBudget } from '../result-size';
 import type { WarehouseClient } from '../types';
 import {
   createPostgresAdapter,
@@ -26,6 +27,7 @@ import {
   postgresAdapter,
   QueryTimeoutError,
   readCapped,
+  readPgWithinBudget,
   type PostgresSettings,
 } from './postgres';
 
@@ -207,13 +209,13 @@ describe('settings', () => {
     expect(config.types).not.toBe(pg.types);
   });
 
-  // The host is the config's choice: pg must never fill a missing password from the app server (DAT-1622).
+  // The host is the config's choice: pg must never fill a missing password from the app server.
   it.each(['PGPASSWORD', '~/.pgpass'] as const)("sends an empty password, never the server's %s, when the config has none", async (ambient) => {
     const config = pgClientConfig({ host: 'db.example.com', port: 5432, database: 'app', user: 'u', password: '', ssl: { mode: 'disable' }, connectTimeoutMs: 1000 });
     expect(await passwordsSent(pg.Client, config, ambient)).toEqual(['']);
   });
 
-  // Nor a user or database from PGUSER / PGDATABASE or the OS user (DAT-1624): both are required settings, and pgClientConfig refuses them empty.
+  // Nor a user or database from PGUSER / PGDATABASE or the OS user: both are required settings, and pgClientConfig refuses them empty.
   it("names the settings' user and database, never the server's PGUSER / PGDATABASE, and refuses them empty", async () => {
     vi.stubEnv('PGUSER', AMBIENT_IDENTITY.PGUSER);
     vi.stubEnv('PGDATABASE', AMBIENT_IDENTITY.PGDATABASE);
@@ -415,13 +417,65 @@ describe('runQuery', () => {
         expect(error, sql).toBeInstanceOf(Error);
         expect((error as Error).message).toMatch(/^Query execution failed: /);
         expect(postgresAdapter.errorCode(error)).toBe(`SQLSTATE ${code}`);
-        // What query history records for it (DAT-1944): the client's own code.
+        // What query history records for it: the client's own code.
         expect(client.errorCode(error)).toBe(`SQLSTATE ${code}`);
         expect(postgresAdapter.isInputError(error)).toBe(true);
       }
       // A failed query leaves the transaction rolled back and the client usable.
       expect((await client.runQuery('SELECT 1 AS one', RUN)).rows).toEqual([{ one: 1 }]);
     });
+  });
+});
+
+// One cell can be a gigabyte, and the server can be one the org runs itself: the rows are capped by size too.
+describe('the byte budget (maxBytes)', () => {
+  it('drops the connection at a cell past the budget, and fails with ResultTooLargeError', async () => {
+    await withClient(undefined, async (client) => {
+      const error = await client.runQuery("SELECT repeat('x', 200000) AS big", { ...RUN, maxBytes: 50_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect((error as Error).message).toBe('The result is too large to read (over 50000 bytes). Narrow the query: select fewer columns or rows, or aggregate.');
+      expect(postgresAdapter.errorCode(error)).toBe('result-too-large');
+      expect(postgresAdapter.isInputError(error)).toBe(true);
+      // The rest was never read: the session ends with the socket, and the caller's next call opens a new one.
+      await vi.waitFor(() => expect(client.isOpen?.()).toBe(false));
+    });
+  });
+
+  it('stops at many small rows past the budget, though maxRows allows them all', async () => {
+    await withClient(undefined, async (client) => {
+      const sql = "SELECT g AS n, repeat('y', 100) AS pad FROM generate_series(1, 5000) g";
+      await expect(client.runQuery(sql, { ...RUN, maxRows: 10_000, maxBytes: 100_000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+    });
+  });
+
+  it('returns a result under the budget unchanged, and keeps the session', async () => {
+    await withClient(undefined, async (client) => {
+      const sql = 'SELECT order_id, amount, ordered_at FROM marts.fct_orders ORDER BY order_id';
+      const { usage: _, ...unbudgeted } = await client.runQuery(sql, RUN);
+      expect(await client.runQuery(sql, { ...RUN, maxBytes: 1_000_000 })).toEqual({ ...unbudgeted, usage: expect.any(Object) });
+      expect(client.isOpen?.()).toBe(true);
+    });
+  });
+
+  it('refuses an invalid budget before anything reaches the server', async () => {
+    await withClient(undefined, async (client) => {
+      const query = vi.spyOn(pg.Client.prototype, 'query');
+      await expect(client.runQuery('SELECT 1', { ...RUN, maxBytes: 0 })).rejects.toThrow('Invalid maxBytes: 0');
+      expect(query).not.toHaveBeenCalled();
+    });
+  });
+
+  // A server can announce a message of any length, which pg buffers whole before there is a row to count.
+  it("counts the socket's bytes, not parsed rows: a message that never ends is dropped", async () => {
+    const socket = new EventEmitter();
+    const destroy = vi.fn(() => socket.emit('close'));
+    const fake = { connection: { stream: Object.assign(socket, { destroy }) }, end: async () => {} } as unknown as pg.Client;
+    const read = new Promise<never>((_, reject) => socket.on('close', () => reject(new Error('Connection terminated unexpectedly'))));
+    const reading = readPgWithinBudget(fake, new ResultBudget(1_000), () => read);
+    for (let i = 0; i < 10; i++) socket.emit('data', Buffer.alloc(400));
+    await expect(reading).rejects.toBeInstanceOf(ResultTooLargeError);
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(socket.listenerCount('data')).toBe(0);
   });
 });
 
@@ -474,7 +528,7 @@ describe('errorCode and isInputError', () => {
   });
 });
 
-// DAT-1675: the statement_timeout a query runs under, on a real engine.
+// The statement_timeout a query runs under, on a real engine.
 describe('statement_timeout', () => {
   const effective = (client: WarehouseClient) => client.runQuery("SELECT current_setting('statement_timeout') AS t", RUN).then((r) => r.rows[0].t);
 
@@ -609,7 +663,7 @@ describe('timeout and cancel (fake client: PGlite has no timers)', () => {
     await vi.waitFor(() => expect(clients[1].cancelled).toEqual([4242]));
   });
 
-  // DAT-1675 with DAT-1676: a catalog lookup's 'metadata' deadline is set on the server too, never above the customer's own.
+  // A catalog lookup's 'metadata' deadline is set on the server too, never above the customer's own.
   it.each([
     ['a lower one the customer set wins', '7s', 7_000],
     ['a higher one is lowered to the deadline', '5min', QUERY_DEADLINES_MS.metadata],
@@ -664,7 +718,7 @@ describe('timeout and cancel (fake client: PGlite has no timers)', () => {
     return { session, sent, timeouts, release };
   }
 
-  // DAT-1675: SET LOCAL overrides a statement_timeout the customer set on the role or database.
+  // SET LOCAL overrides a statement_timeout the customer set on the role or database.
   it.each([
     ['a lower one the customer set wins', '5s', 5_000],
     ['in ms, as pg_settings has it', '2500', 2_500],
@@ -701,6 +755,26 @@ describe('timeout and cancel (fake client: PGlite has no timers)', () => {
       'A',
       'ROLLBACK',
     ]);
+  });
+
+  // A server of the tenant's can answer the session's own statements with one huge message, which pg buffers whole.
+  it("reads the session's own statements within the default byte budget, and drops the socket past it", async () => {
+    const stream = Object.assign(new EventEmitter(), { destroy: vi.fn() });
+    const body = vi.fn();
+    const fake = Object.assign(new EventEmitter(), {
+      connection: { stream },
+      end: async () => {},
+      query: (text: string) => {
+        if (!text.startsWith('BEGIN')) return Promise.reject(new Error('Client was closed and is not queryable'));
+        // SHOW statement_timeout's answer, past the budget; the message never completes.
+        stream.emit('data', Buffer.alloc(DEFAULT_RESULT_MAX_BYTES + 1));
+        return new Promise(() => {});
+      },
+    });
+    const session = new PgSession(fake as unknown as pg.Client, { cancelBackend: async () => {} });
+    await expect(session.transaction(10_000, undefined, body)).rejects.toBeInstanceOf(ResultTooLargeError);
+    expect(stream.destroy).toHaveBeenCalledTimes(1);
+    expect(body).not.toHaveBeenCalled();
   });
 
   it('parses SHOW statement_timeout', () => {
@@ -943,7 +1017,7 @@ describe('describeTable', () => {
         { schema: 'marts', name: "FCT_ORDERS' OR '1'='1" },
       ]) {
         await expect(client.describeTable(table)).rejects.toThrow(`Table ${table.schema}.${table.name} not found (or not visible to this user)`);
-        // Our words naming only what it was given: the agent tool passes it on as it is (DAT-1826).
+        // Our words naming only what it was given: the agent tool passes it on as it is.
         await expect(client.describeTable(table)).rejects.toBeInstanceOf(ObjectNameError);
       }
     });

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { insertUserAuditEvent } from '@/lib/audit';
+import { isActingAsSomeoneElse } from '@/lib/auth/acting-as';
 import { getAuthenticatedUser } from '@/lib/db/helpers';
 import { workflowMembers } from '@/lib/db/schema';
 import { getWorkflowRole } from '@/lib/agent/tools/workflow-app';
@@ -12,6 +13,10 @@ export async function POST(
 ) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // The grant would outlive the impersonation: the admin could invite themselves.
+  if (isActingAsSomeoneElse(user)) {
+    return NextResponse.json({ error: 'Apps cannot be shared while acting as another user' }, { status: 403 });
+  }
 
   const { id: workflowId } = await params;
   const orgId = await resolveOrgId(user);
@@ -32,7 +37,7 @@ export async function POST(
 
   // Look up the user by email
   const normalized = email.trim().toLowerCase();
-  // The same rule as chat invites (DAT-1459), the sign-in policy included (DAT-1291).
+  // The same rule as chat invites, the sign-in policy included.
   const invitee = await resolveInvitee(normalized, orgId);
   if (invitee && 'refused' in invitee) return NextResponse.json({ error: invitee.refused }, { status: 400 });
   const notAMember = () => NextResponse.json({ error: 'Only members of this organization can be invited' }, { status: 400 });

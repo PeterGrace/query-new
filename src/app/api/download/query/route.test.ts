@@ -3,7 +3,9 @@ import { NextRequest } from 'next/server';
 import type { SessionAccess } from '@/lib/sessions/access';
 import { DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { QueryRefusedError, WarehouseLimitError } from '@/lib/warehouse/query-errors';
+import { ResultTooLargeError } from '@/lib/warehouse/errors';
 import { POOLED_LOGIN_TIMEOUT_MS, QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import { slowQueries } from '@/lib/warehouse/__fixtures__/slow-query';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 
@@ -11,7 +13,7 @@ import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
  * POST /api/download/query: run read-only SQL and download it as CSV. Session
  * access, the warehouse and the Snowflake client's runQuery are mocked; its own
  * read-only check, LIMIT and fetch cap are covered in adapters/snowflake.test.ts,
- * and the CSV cells it gives in route.snowflake-cells.test.ts (DAT-1642).
+ * and the CSV cells it gives in route.snowflake-cells.test.ts.
  */
 
 let currentUser: { id: string; email: string } | null = { id: 'u', email: 'u@example.com' };
@@ -25,7 +27,7 @@ vi.mock('@/lib/sessions/access', async (importOriginal) => ({
 const resolveWarehouse = vi.fn();
 // The org check of a posted connection is connection.db.test.ts's: here every id is the org's.
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse, resolveConnectionId: async (_orgId: string, id: string) => id, WarehouseConnectionError: class extends Error {} }));
-// SnowflakeClient.runQuery (DAT-1642), called with the pooled connection first.
+// SnowflakeClient.runQuery, called with the pooled connection first.
 const runQuery = vi.fn<(conn: unknown, sql: string, options: RunQueryOptions) => Promise<QueryResult>>();
 vi.mock('@/lib/warehouse/adapters/snowflake', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/warehouse/adapters/snowflake')>()),
@@ -177,7 +179,7 @@ describe('POST /api/download/query', () => {
     expect(logs).toEqual([{ orgId: 'org-1', userId: 'u', actingUserId: null, purpose: 'download', sessionId: 's1', connectionId: 'warehouse' }]);
   });
 
-  // DAT-1628: history records the connection the download ran on.
+  // History records the connection the download ran on.
   it('logs the posted connection the query ran on', async () => {
     await download({ sql: SQL, sessionId: 's1', connectionId: 'finance' });
     expect(resolveWarehouse).toHaveBeenCalledWith(expect.anything(), 'finance', expect.anything(), expect.anything());
@@ -188,7 +190,7 @@ describe('POST /api/download/query', () => {
   // The adapter fetches one row past it, which tells `truncated`.
   it("caps the adapter's rows at the download cap, under the download's deadline", async () => {
     await download({ sql: SQL, sessionId: 's1' });
-    expect(runQuery).toHaveBeenCalledWith(CONN, SQL, { maxRows: DOWNLOAD_ROW_LIMIT, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
+    expect(runQuery).toHaveBeenCalledWith(CONN, SQL, { maxRows: DOWNLOAD_ROW_LIMIT, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
   });
 
   it('returns the rows as a CSV attachment', async () => {
@@ -239,6 +241,14 @@ describe('POST /api/download/query', () => {
     expect(await res.json()).toEqual({ error: 'Only SELECT queries are allowed' });
   });
 
+  it('400s with our advice when the result is past its byte budget, and logs it by code', async () => {
+    runQuery.mockRejectedValue(new ResultTooLargeError(LARGE_RESULT_MAX_BYTES));
+    const res = await download({ sql: "SELECT repeat('x', 100000000) FROM generate_series(1, 100)", sessionId: 's1' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'The result is too large to read (over 64 MiB). Narrow the query: select fewer columns or rows, or aggregate.' });
+    expect(errorSpy.mock.calls).toEqual([[expect.stringMatching(/\): result-too-large$/)]]);
+  });
+
   it("429s with the limit's message when the org is over a warehouse limit, and logs it by code", async () => {
     const message = 'Your organization has used its warehouse query time for the last 24 hours (14,400 of 14,400 seconds). Queries can run again as earlier ones pass 24 hours old.';
     runQuery.mockRejectedValue(new WarehouseLimitError('warehouseQuerySecondsPerDay', message));
@@ -271,7 +281,7 @@ describe('POST /api/download/query', () => {
     expect(await res.json()).toEqual({ error: message });
   });
 
-  // DAT-1718: the same rules as the query routes (queryFailure), for a viewer too.
+  // The same rules as the query routes (queryFailure), for a viewer too.
   it("400s with the SQL's error without the account, host or path it names, to a viewer and any member too", async () => {
     for (const role of ['owner', 'viewer', null] as const) {
       getSessionAccess.mockResolvedValue(access({ role, viewAccess: 'org' }));
@@ -300,7 +310,7 @@ describe('POST /api/download/query', () => {
     expect(await res.json()).toEqual({ error: 'The warehouse could not run the query. Try again later.' });
   });
 
-  // DAT-1558 (W.8); the org check itself is in connection.db.test.ts.
+  // The connection id (W.8); the org check itself is in connection.db.test.ts.
   it('400s a connection id that is not a non-empty string without reading the warehouse', async () => {
     for (const connectionId of [42, '', null]) {
       expect((await download({ sql: SQL, sessionId: 's1', connectionId })).status).toBe(400);
@@ -309,7 +319,7 @@ describe('POST /api/download/query', () => {
   });
 });
 
-// DAT-1645: a download's query is cancelled on the warehouse, not left running there.
+// A download's query is cancelled on the warehouse, not left running there.
 describe('POST /api/download/query: a slow query', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -340,7 +350,7 @@ describe('POST /api/download/query: a slow query', () => {
     expect(QUERY_DEADLINES_MS.download).toBeLessThan(maxDuration * 1000);
   });
 
-  // DAT-1740: the deadline starts before the login, so a slow login and the query together end inside maxDuration.
+  // The deadline starts before the login, so a slow login and the query together end inside maxDuration.
   it("counts a slow login against the query's deadline, and still answers 504 inside maxDuration", async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     const slow = slowQueries();

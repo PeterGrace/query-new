@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
 import { AMBIENT_IDENTITY, passwordsSent, startupSent } from '@/lib/net/__fixtures__/pg-password-server';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
 import {
   createMotherDuckAdapter,
@@ -43,7 +43,7 @@ class FakeClient extends EventEmitter {
   readonly sent: Sent[] = [];
   ended = false;
   readonly destroyed = vi.fn();
-  readonly connection = { stream: { destroy: this.destroyed } };
+  readonly connection = { stream: Object.assign(new EventEmitter(), { destroy: this.destroyed }) };
 
   constructor(
     readonly config: pg.ClientConfig,
@@ -206,12 +206,12 @@ describe('connect', () => {
     expect(clients).toHaveLength(0);
   });
 
-  // Behind the check above: the client config never lets pg fill a missing token from the app server (DAT-1622). The stand-in speaks no TLS.
+  // Behind the check above: the client config never lets pg fill a missing token from the app server. The stand-in speaks no TLS.
   it.each(['PGPASSWORD', '~/.pgpass'] as const)("sends an empty password, never the server's %s, when the config has no token", async (ambient) => {
     expect(await passwordsSent(pg.Client, motherDuckClientConfig(settings(), '', 1000), ambient)).toEqual(['']);
   });
 
-  // Nor a user or database from PGUSER / PGDATABASE or the OS user (DAT-1624): the user is fixed and the database a required setting.
+  // Nor a user or database from PGUSER / PGDATABASE or the OS user: the user is fixed and the database a required setting.
   it("names its own user and the settings' database, never the server's PGUSER / PGDATABASE", async () => {
     vi.stubEnv('PGUSER', AMBIENT_IDENTITY.PGUSER);
     vi.stubEnv('PGDATABASE', AMBIENT_IDENTITY.PGDATABASE);
@@ -410,12 +410,61 @@ describe('runQuery', () => {
     expect(adapter.errorCode(error)).toBe('no code');
   });
 
-  it("records a failed query under MotherDuck's own code in query history (DAT-1944): the client's", async () => {
+  it("records a failed query under MotherDuck's own code in query history: the client's", async () => {
     const { adapter } = fake(() => sqlError('Permission Error: Cannot write in read-only mode', 'XX000'));
     const client = await adapter.connect(settings(), SECRETS);
     const error = await client.runQuery('SELECT 1', RUN).catch((e: unknown) => e);
     expect(client.errorCode(error)).toBe('SQLSTATE XX000');
     expect(client.errorCode(error)).toBe(adapter.errorCode(error));
+  });
+});
+
+// One cell can be a gigabyte (DuckDB's repeat() makes one): the rows are capped by size too.
+describe('the byte budget (maxBytes)', () => {
+  /** A responder that sends each row as the server would, one chunk a row, until the socket is dropped; `sent` counts them. */
+  function onTheWire(rows: Record<string, unknown>[]) {
+    const wire = { sent: 0, clients: [] as FakeClient[] };
+    const respond: Responder = () => {
+      const stream = wire.clients[0].connection.stream;
+      for (const row of rows) {
+        if (wire.clients[0].destroyed.mock.calls.length > 0) break;
+        stream.emit('data', Buffer.from(JSON.stringify(row)));
+        wire.sent++;
+      }
+      return { rows };
+    };
+    return { wire, respond };
+  }
+
+  it('drops the connection at a cell past the budget, and fails with ResultTooLargeError', async () => {
+    const { wire, respond } = onTheWire([{ big: 'x'.repeat(5_000) }]);
+    const { adapter, clients } = fake(respond);
+    wire.clients = clients;
+    const client = await adapter.connect(settings(), SECRETS);
+    const error = await client.runQuery("SELECT repeat('x', 5000) AS big", { ...RUN, maxBytes: 1_000 }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ResultTooLargeError);
+    expect(adapter.errorCode(error)).toBe('result-too-large');
+    expect(adapter.isInputError(error)).toBe(true);
+    expect(clients[0].destroyed).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops reading many small rows once they pass the budget', async () => {
+    const { wire, respond } = onTheWire(rowsOf(1_000));
+    const { adapter, clients } = fake(respond);
+    wire.clients = clients;
+    const client = await adapter.connect(settings(), SECRETS);
+    await expect(client.runQuery('SELECT x FROM t', { maxRows: 10_000, timeoutMs: 5_000, maxBytes: 1_000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+    expect(wire.sent).toBeLessThan(200);
+  });
+
+  it('returns a result under the budget unchanged', async () => {
+    const { wire, respond } = onTheWire(rowsOf(3));
+    const { adapter, clients } = fake(respond);
+    wire.clients = clients;
+    const client = await adapter.connect(settings(), SECRETS);
+    const result = await client.runQuery('SELECT x FROM t', { ...RUN, maxBytes: 1_000 });
+    expect(result).toMatchObject({ columns: ['x'], rows: rowsOf(3), truncated: false });
+    expect(clients[0].destroyed).not.toHaveBeenCalled();
   });
 });
 
@@ -615,7 +664,7 @@ describe('introspection', () => {
       columns: [{ name: 'id', type: 'BIGINT', nullable: true, defaultValue: null, comment: null }],
     });
     await expect(client.describeTable({ schema: 'main', name: 'nope' })).rejects.toThrow('Table main.nope not found (or not visible to this user)');
-    // Our words naming only what it was given: the agent tool passes it on as it is (DAT-1826).
+    // Our words naming only what it was given: the agent tool passes it on as it is.
     await expect(client.describeTable({ schema: 'main', name: 'nope' })).rejects.toBeInstanceOf(ObjectNameError);
     const sent = clients[0].sent.length;
     await expect(client.describeTable({ schema: 'secret', name: 'orders' })).rejects.toThrow(/not found/);

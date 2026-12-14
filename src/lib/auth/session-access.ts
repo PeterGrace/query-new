@@ -6,13 +6,13 @@ import { sessionSignedOut } from "@/lib/auth/revoked-tokens"
 import { SIGN_UP_CLOSED, SIGN_UP_DISPOSABLE_EMAIL, SIGN_UP_RATE_LIMITED, SIGN_UP_UNVERIFIED } from "@/lib/auth/sign-in-errors"
 import { isUninvitedDisposable } from "@/lib/auth/disposable-email"
 import { isVerifiedForSignUp, takeSignUp } from "@/lib/auth/sign-up"
-import { normalizeEmail } from "@/lib/auth/validation"
+import { isPlusAddressed, normalizeEmail } from "@/lib/auth/validation"
 import { bootstrapRoles } from "@/lib/roles/bootstrap"
 import { acceptPendingMember } from "@/lib/roles/members"
 
 // The database half of the Auth.js callbacks (src/auth.ts); providers.ts keeps
 // the pure half. A disabled profile can't sign in, and its live session ends
-// at the next auth(). So does a deleted one's, on every device (DAT-1435):
+// at the next auth(). So does a deleted one's, on every device:
 // deletion clears the profile's email, so the session carries the profile id
 // it signed in as, and ends once its email no longer belongs to that profile.
 // Otherwise its next request's ensureProfile({ email }) would quietly create a
@@ -27,7 +27,8 @@ import { acceptPendingMember } from "@/lib/roles/members"
 export async function allowSignIn(
   params: {
     user?: { email?: string | null } | null
-    profile?: { email_verified?: unknown } | null
+    profile?: Record<string, unknown> | null
+    provider?: string
   },
   allowedDomains: readonly string[],
   allowedEmails: readonly string[] = [],
@@ -49,15 +50,16 @@ export async function allowSignIn(
  * signIn callback for an email the sign-in policy doesn't admit, multi-tenant
  * only (src/lib/auth/sign-up.ts): the method must prove the address, the
  * account must not be disabled, and a new account counts against the sign-up
- * rate limit before it is created. It joins no org: not the deployment's
+ * rate limit before it is created. A "+tag" address is refused, as by
+ * isSignInAllowed. It joins no org: not the deployment's
  * (allowSignIn's pre-adds and owner claim are skipped), and its invitations
  * wait for it to answer them. Unless sign-up is `open` (isSignUpOpen), only a
  * member of another org, or an address one has invited, gets in; a profile
- * row alone doesn't count (hasOrgOrOpenInvite, DAT-1460). Open, a new account
+ * row alone doesn't count (hasOrgOrOpenInvite). Open, a new account
  * on a disposable domain is refused unless another org has invited it
- * (isUninvitedDisposable, DAT-1473). Only an account that has signed in is
+ * (isUninvitedDisposable). Only an account that has signed in is
  * exempt from that and the rate limit: an invite's profile alone is not
- * (hasSignedIn, DAT-1477). A string is
+ * (hasSignedIn). A string is
  * where Auth.js redirects instead: the Create an account page while sign-up is
  * open, the sign-in page otherwise.
  */
@@ -73,6 +75,7 @@ export async function allowSignUp(
   const page = open ? "/signup" : "/login"
   const raw = params.user?.email
   if (!raw || !isVerifiedForSignUp(params.provider, params.profile)) return `${page}?error=${SIGN_UP_UNVERIFIED}`
+  if (isPlusAddressed(raw)) return false
   const email = normalizeEmail(raw)
   if (await isDisabled(email)) return false
   // Imported lazily so this module doesn't open a pool for the pure callbacks' tests.
@@ -91,7 +94,7 @@ export async function allowSignUp(
 /**
  * jwt callback: nextToken (`multiTenant`: any account), then null (signed out)
  * once the profile is disabled or deleted, or its session signed out in another
- * browser, which leaves copies of its cookie valid (DAT-1853). Stamps `profileId` at sign-in, and
+ * browser, which leaves copies of its cookie valid. Stamps `profileId` at sign-in, and
  * the sign-in on the profile (recordSignIn); a
  * token from before stamping takes its email's current profile. Runs on every
  * auth(), so the session ends within the access cache's lifetime. Fails open: a
@@ -110,7 +113,7 @@ export async function nextSessionToken(
   // Its own try, ahead of the disabled/deleted checks: a sign-out read that
   // throws (cache miss + DB down) must still let them run, so a cached
   // disabled:true keeps refusing through a blip. Fails open: a null here
-  // deletes the cookie (DAT-1853).
+  // deletes the cookie.
   try {
     if (!user && typeof next.sid === "string" && (await sessionSignedOut(next.sid))) return null
   } catch (err) {

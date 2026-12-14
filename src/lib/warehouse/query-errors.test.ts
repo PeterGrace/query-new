@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ResultTooLargeError } from './errors';
 import { isQueryInputError, queryErrorCode, QueryRefusedError } from './query-errors';
 
 /** A failure as adapters/snowflake's connection.ts / queries.ts wrap it: the SDK's error is the cause. */
@@ -8,6 +9,10 @@ const failed = (sqlState?: string, code: string | number | undefined = '002003')
 describe('isQueryInputError', () => {
   it('counts a refused query as the SQL\'s fault', () => {
     expect(isQueryInputError(new QueryRefusedError())).toBe(true);
+  });
+
+  it("counts a result past its byte budget as the SQL's fault: it asks for less", () => {
+    expect(isQueryInputError(new ResultTooLargeError(16 * 1024 * 1024))).toBe(true);
   });
 
   it.each([
@@ -46,7 +51,7 @@ describe('isQueryInputError', () => {
     expect(isQueryInputError('boom')).toBe(false);
   });
 
-  // DAT-1718: what a route shows an editor is decided on the engine's own error.
+  // What a route shows an editor is decided on the engine's own error.
   it.each([
     ['without a code', new Error('Query execution failed: x', { cause: Object.assign(new Error('x'), { sqlState: '42000' }) })],
     ["with mysql2's code (ER_PARSE_ERROR)", failed('42000', 'ER_PARSE_ERROR')],
@@ -64,6 +69,10 @@ describe('isQueryInputError', () => {
 describe('queryErrorCode', () => {
   it('names a refused query', () => {
     expect(queryErrorCode(new QueryRefusedError())).toBe('refused');
+  });
+
+  it('names a result past its byte budget', () => {
+    expect(queryErrorCode(new ResultTooLargeError(1024))).toBe('result-too-large');
   });
 
   it("gives the SDK error's SQLSTATE when it has one", () => {

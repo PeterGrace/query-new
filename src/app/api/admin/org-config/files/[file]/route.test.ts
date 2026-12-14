@@ -15,13 +15,18 @@ let orgId = SINGLE_ORG_ID;
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
 }));
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email === 'admin@example.com' }));
+// The admin's role in the org: owner unless a test says otherwise. Sign-in changes are an owner's.
+const access = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email === 'admin@example.com',
+  getOrgAccess: async () => ({ role: access.role, disabled: false, profileId: 'p-1' }),
+}));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => orgId) }));
 vi.mock('@/lib/auth/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/config')>()),
@@ -46,6 +51,7 @@ const store = await import('@/lib/org-config/store');
 const { invalidateAuthSettingsCache } = await import('@/lib/auth/config');
 const { PACK_ACTOR } = await import('@/lib/org-config/bootstrap');
 const assetStore = await import('@/lib/org-config/brand-assets-store');
+const { EMAIL_SENDER_OWNER_ONLY, SIGN_IN_OWNER_ONLY } = await import('@/lib/org-config/org-yaml-checks');
 
 const ORG_YAML = 'org:\n  displayName: Acme\n  allowedEmailDomains: [example.com]\n';
 const SEMANTIC_YAML = 'cubes:\n  - name: CUBE_X\n';
@@ -91,6 +97,7 @@ function put(file: string, body: unknown) {
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development');
   orgId = SINGLE_ORG_ID;
+  access.role = 'owner';
   versions = [row()];
   racing = [];
   signIn('admin@example.com');
@@ -139,6 +146,33 @@ describe('PUT /api/admin/org-config/files/[file]', () => {
     expect(vi.mocked(store.saveOrgConfigIfLatest).mock.calls[0][2]).toBe(3);
   });
 
+  it('refuses an admin who is not an owner a change to who may sign in with a 403, saving nothing', async () => {
+    access.role = 'admin';
+    for (const content of [
+      'org:\n  displayName: Acme\n  allowedEmailDomains: [example.com, other-tenant.com]\n',
+      `${ORG_YAML}auth:\n  providers:\n    - { type: oidc, issuer: "https://idp.attacker.example", clientId: c, clientSecretRef: "secret:IDP" }\n`,
+    ]) {
+      const res = await put('org.yaml', { content, expectedVersion: 3, allowSelfLockout: true });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: SIGN_IN_OWNER_ONLY });
+    }
+    expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
+    // The rest of org.yaml is still theirs to edit.
+    expect((await put('org.yaml', { content: 'org:\n  displayName: Acme Inc\n  allowedEmailDomains: [example.com]\n', expectedVersion: 3 })).status).toBe(200);
+  });
+
+  it('refuses an admin who is not an owner a change to the email sender with a 403, saving nothing', async () => {
+    access.role = 'admin';
+    const SMTP = 'email:\n  provider: smtp\n  from: mail@example.com\n  smtp:\n    host: smtp.example.com\n';
+    versions = [row({ orgYaml: `${ORG_YAML}${SMTP}` })];
+    const res = await put('org.yaml', { content: `${ORG_YAML}${SMTP.replace('smtp.example.com', 'smtp.attacker.example')}`, expectedVersion: 3 });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: EMAIL_SENDER_OWNER_ONLY });
+    expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
+    // The rest of org.yaml, the sender as stored, is still theirs to edit.
+    expect((await put('org.yaml', { content: `${ORG_YAML.replace('Acme', 'Acme Inc')}${SMTP}`, expectedVersion: 3 })).status).toBe(200);
+  });
+
   it('refuses an invalid evals.yaml with each issue\'s line, and saves nothing', async () => {
     const res = await put('evals.yaml', { content: 'cases:\n  - id: arr\n    question: What is our ARR?\n    expect:\n      kpis: [{ name: ARR, column: ARR }]\n', expectedVersion: 3 });
     expect(res.status).toBe(400);
@@ -154,7 +188,7 @@ describe('PUT /api/admin/org-config/files/[file]', () => {
     expect(versions.at(-1)).toMatchObject({ version: 4, evalsYaml: '' });
   });
 
-  it('refuses an evals.yaml case on a connection org.yaml lacks or has disabled, naming both, and saves nothing (DAT-1776)', async () => {
+  it('refuses an evals.yaml case on a connection org.yaml lacks or has disabled, naming both, and saves nothing', async () => {
     const snowflake = (id: string, extra = '') =>
       `  ${id}:\n    type: snowflake\n    label: ${id}\n    description: The ${id} marts.\n${extra}    account: acct\n    username: SVC\n    warehouse: WH\n    database: DB\n    schema: S\n    auth: { mode: pat, secretRef: 'secret:${id}' }\n`;
     versions = [row({ orgYaml: `${ORG_YAML}connections:\n${snowflake('finance', '    default: true\n')}${snowflake('sales', '    enabled: false\n')}` })];
@@ -171,7 +205,7 @@ describe('PUT /api/admin/org-config/files/[file]', () => {
     expect((await put('evals.yaml', { content: onConnection('finance'), expectedVersion: 3 })).status).toBe(200);
   });
 
-  it("refuses a new case on a connection org.yaml lacks once, for the connection, whatever its SQL's dialect; a stored one still saves and reads back (DAT-1776, DAT-1721)", async () => {
+  it("refuses a new case on a connection org.yaml lacks once, for the connection, whatever its SQL's dialect; a stored one still saves and reads back", async () => {
     const orgYaml = `${ORG_YAML}connections:\n  finance:\n    type: snowflake\n    label: finance\n    description: The finance marts.\n    default: true\n    account: acct\n    username: SVC\n    warehouse: WH\n    database: DB\n    schema: S\n    auth: { mode: pat, secretRef: 'secret:finance' }\n`;
     versions = [row({ orgYaml })];
     // One SELECT to BigQuery, where # starts a comment, but not to Snowflake: no SQL refusal first, then a connection one once it's fixed.

@@ -38,7 +38,7 @@ export const STARTER_QUESTION_MAX_CHARS = 200;
 const DASHBOARD_RECERTIFY_AFTER_DAYS_DEFAULT = 90;
 
 /**
- * Bounds and defaults of the retention section (DAT-1401), in days. The purge
+ * Bounds and defaults of the retention section, in days. The purge
  * (src/lib/scheduler/retention-purge.ts) never deletes a row newer than the
  * minimum, whatever it reads.
  */
@@ -127,7 +127,7 @@ export function offHostEnvRefHost(apiUrl: string | undefined, ref: string | unde
   return isVendorHost(host) || ref?.startsWith('secret:') ? null : host;
 }
 
-/** How the host policy (src/lib/net/host-policy.ts, DAT-1591) treats a host an admin picks, for the field descriptions. */
+/** How the host policy (src/lib/net/host-policy.ts) treats a host an admin picks, for the field descriptions. */
 const OUTBOUND_HOST_RULE =
   'Refused, on save and before every request, when it is or resolves to a loopback, link-local or cloud metadata address, and in a multi-tenant deployment when it is or resolves to a private one (10.x, 172.16-31.x, 192.168.x, *.internal and the like), except for the deployment\'s own organization.';
 
@@ -274,7 +274,7 @@ const OrgSectionSchema = z.strictObject({
         .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, 'A bare domain like "acme.com" (no "@")'),
     )
     .default([])
-    .describe('Email domains whose users may sign in, e.g. ["acme.com"]. Required by any auth.providers entry. Empty = nobody may sign in: the deployment\'s default domain applies only while no org config is saved, and saving a config that would lock out the saving admin is refused unless the import sets "allowSelfLockout": true. An admin save of a consumer email domain (gmail.com, ...) is likewise refused unless confirmed ("allowConsumerDomain": true on the import or restore); the import and a restore don\'t ask again for one the stored config already allows.'),
+    .describe('Email domains whose users may sign in, e.g. ["acme.com"]. Required by any auth.providers entry. Only an owner of the org can change it. Empty = nobody may sign in: the deployment\'s default domain applies only while no org config is saved, and saving a config that would lock out the saving admin is refused unless the import sets "allowSelfLockout": true. An admin save of a consumer email domain (gmail.com, ...) is likewise refused unless confirmed ("allowConsumerDomain": true on the import or restore); the import and a restore don\'t ask again for one the stored config already allows.'),
   appUrl: refuseUrlCredentials(z.url({ protocol: /^https?$/ })).optional().describe('Absolute base URL of this install, used for links in Slack and MCP results.'),
   starterQuestions: z
     .array(nonEmpty.max(STARTER_QUESTION_MAX_CHARS))
@@ -375,14 +375,14 @@ export const AuthProviderSchema = z.discriminatedUnion('type', authProviderOptio
 });
 
 const AuthSectionSchema = z.strictObject({
-  providers: z.array(AuthProviderSchema).default([]).describe('Sign-in methods, discriminated by "type".'),
+  providers: z.array(AuthProviderSchema).default([]).describe('Sign-in methods, discriminated by "type". Only an owner of the org can change them.'),
 });
 
 // Credentials here must be "secret:NAME" refs: the config chooses the SMTP host
 // they are sent to, so an env: ref could hand the deployment's env to any server.
 const emailSecretRef = SecretRefSchema.refine((ref) => ref.startsWith('secret:'), 'Must be a "secret:NAME" ref');
 
-// A host name only: a pasted smtp:// URL or user:pass@host would keep the password in org.yaml (DAT-1638).
+// A host name only: a pasted smtp:// URL or user:pass@host would keep the password in org.yaml.
 const SmtpHostSchema = serverHostSchema(
   'A host name or IP address only, without a scheme, user:password@, port or path: set port, and username with passwordRef (a "secret:NAME" ref) for the password',
 );
@@ -1070,7 +1070,7 @@ export const OrgYamlSchema = z.strictObject({
   llm: LlmSectionSchema.optional().describe("LLM provider and models. Unset = the deployment's defaults, in the deployment's own org only; any other org has no LLM until it sets this section with an apiKeyRef."),
   integrations: IntegrationsSectionSchema.prefault({}).describe('Third-party connectors. A connector that is absent or disabled exposes no tools and no prompt text.'),
   email: EmailSectionSchema.optional().describe(
-    "Sender for transactional email, overriding the deployment's (EMAIL_PROVIDER, EMAIL_FROM). Unset = the deployment's, in the deployment's own org only. With no sender, features that send email are off.",
+    "Sender for transactional email, overriding the deployment's (EMAIL_PROVIDER, EMAIL_FROM). Unset = the deployment's, in the deployment's own org only. With no sender, features that send email are off. Only an owner of the org can change it, or the org secrets it names: it delivers sign-in links.",
   ),
   // No ORG_CONFIG_SCHEMA_VERSION bump: nothing stored changes meaning. A build from before it reads past the
   // key but its saves, strict, reject it; a bump wouldn't help, as those builds refuse to save over a newer
@@ -1286,7 +1286,7 @@ const MetricSchema = z.strictObject({
     .describe('The value accumulates through the month (e.g. month-to-date x 12), so it is small early in a month. When it is part of a composite, the generic composite guidance says the composite dips early in the month.'),
 });
 
-/** A semantic.yaml entry's connection (DAT-1953): an id, checked against org.yaml's connections on save (loader.ts). */
+/** A semantic.yaml entry's connection: an id, checked against org.yaml's connections on save (loader.ts). */
 const entryConnection = (description: string) =>
   z.string().trim().regex(CONNECTION_ID_PATTERN, 'Must be a connection id, e.g. warehouse').optional().describe(description);
 

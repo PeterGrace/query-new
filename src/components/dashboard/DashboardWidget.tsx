@@ -4,6 +4,7 @@ import { X, Maximize2, Minimize2, ArrowLeftRight, ArrowUpDown, GripVertical, Loa
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { TapTooltip } from '@/components/ui/tap-tooltip';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,7 +64,7 @@ function formatWidgetSql(query: string, connections: OrgConnectionInfo[] | null,
 }
 
 /**
- * The SQL view's text in its connection's dialect (DAT-1955): asks for the org's connections only once the view is
+ * The SQL view's text in its connection's dialect: asks for the org's connections only once the view is
  * open, and shows Snowflake's formatting, as before, until they load.
  */
 function WidgetSqlText({ query, connectionId }: { query: string; connectionId: string | undefined }) {
@@ -72,7 +73,7 @@ function WidgetSqlText({ query, connectionId }: { query: string; connectionId: s
 }
 
 /**
- * The database a widget's SQL runs on, on its card (DAT-1957, W.11), by ConnectionBadge's rule: only with two or
+ * The database a widget's SQL runs on, on its card (W.11), by ConnectionBadge's rule: only with two or
  * more connections. One recording none (null) runs on the org's default, named once the list has loaded.
  */
 function WidgetConnectionBadge({ connectionId }: { connectionId: string | null }) {
@@ -91,7 +92,7 @@ interface DashboardWidgetProps {
   onResize: (widgetId: string, position: WidgetPosition) => void;
   /** Persist + refresh a widget that pins its own time range. */
   onTimeRangeChange?: (widgetId: string, range: DashboardTimeRange) => void;
-  /** After an unbound widget is rebound to a connection (DAT-1785); without it, none is offered. */
+  /** After an unbound widget is rebound to a connection; without it, none is offered. */
   onRebound?: (widgetId: string) => void;
 }
 
@@ -195,7 +196,7 @@ function DrilldownAction({
     );
   }
 
-  // A POST, so a prefetch or a link can't start a chat (DAT-1848). No noreferrer: under it the POST's Origin is
+  // A POST, so a prefetch or a link can't start a chat. No noreferrer: under it the POST's Origin is
   // "null", which the proxy's cross-site check refuses where Sec-Fetch-Site isn't sent.
   return (
     <form
@@ -218,41 +219,6 @@ function DrilldownAction({
         <MessageCircle className="h-3 w-3" />
       </Button>
     </form>
-  );
-}
-
-/**
- * A header flag's text (the refresh flags, the Unbound badge), the only explanation of stale data. Radix Tooltip
- * opens on hover or focus and closes on press, so a tap never showed it (DAT-1880): a tap toggles it, as in
- * PresenceIndicator. Hover and keyboard focus still open it.
- */
-function HeaderHint({ hint, children }: { hint: React.ReactNode; children: React.ReactElement }) {
-  const [open, setOpen] = useState(false);
-  // Whether it was open when the press began: the focus a tap can give the flag opens it, and on a second press an
-  // outside-pointer dismiss closes it, both before the click, so toggling the state at click time would undo the tap.
-  const openAtPress = useRef<boolean | null>(null);
-  return (
-    <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger
-        asChild
-        onPointerDown={(e) => {
-          openAtPress.current = open;
-          // Keeps Radix from closing on press.
-          e.preventDefault();
-        }}
-        onClick={(e) => {
-          e.preventDefault();
-          const wasOpen = openAtPress.current ?? open;
-          openAtPress.current = null;
-          setOpen(!wasOpen);
-        }}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent sideOffset={4} className="max-w-64">
-        {hint}
-      </TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -366,7 +332,7 @@ export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loadi
           <span className="text-sm font-medium truncate">{widget.title ?? 'Untitled'}</span>
           {cardConnectionId !== undefined && <WidgetConnectionBadge connectionId={cardConnectionId} />}
           {unbound && (
-            <HeaderHint
+            <TapTooltip
               hint={unbound.type === 'snowflake' && unbound.id === UNKNOWN_SNOWFLAKE_DEFAULT ? (
                   // Only an import stores it, already unbound, so no earlier version exists to restore.
                   <>
@@ -394,37 +360,37 @@ export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loadi
                 <Unlink />
                 <span className="sr-only">Unbound</span>
               </Badge>
-            </HeaderHint>
+            </TapTooltip>
           )}
           {widget.refresh_error && (
-            <HeaderHint hint={<>Showing the dashboard&apos;s saved view, not your filters: {widget.refresh_error}</>}>
+            <TapTooltip hint={<>Showing the dashboard&apos;s saved view, not your filters: {widget.refresh_error}</>}>
               <TriangleAlert
                 className="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
                 tabIndex={0}
                 role="img"
                 aria-label="Not showing your filters"
               />
-            </HeaderHint>
+            </TapTooltip>
           )}
           {widget.partial_error && (
-            <HeaderHint hint={<>Part of this widget wasn&apos;t refreshed and shows its previous data: {widget.partial_error}</>}>
+            <TapTooltip hint={<>Part of this widget wasn&apos;t refreshed and shows its previous data: {widget.partial_error}</>}>
               <TriangleAlert
                 className="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
                 tabIndex={0}
                 role="img"
                 aria-label="Not fully refreshed"
               />
-            </HeaderHint>
+            </TapTooltip>
           )}
           {widget.stale_error && (
-            <HeaderHint hint={<>This widget&apos;s last refresh failed, so it shows its previous data: {widget.stale_error}</>}>
+            <TapTooltip hint={<>This widget&apos;s last refresh failed, so it shows its previous data: {widget.stale_error}</>}>
               <TriangleAlert
                 className="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
                 tabIndex={0}
                 role="img"
                 aria-label="Not refreshed"
               />
-            </HeaderHint>
+            </TapTooltip>
           )}
         </div>
         <div className="flex items-center gap-0.5">

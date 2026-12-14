@@ -1,27 +1,28 @@
 import { withQueryLog, type QueryLogContext } from '@/lib/warehouse/query-log';
 import type { QueryDeadline } from './deadlines';
 import { connectionDialect } from './dialect-hints';
+import { LARGE_RESULT_MAX_BYTES } from './result-size';
 import type { RunConnection } from './run-connections';
 import type { ConnectionType, QueryParams, QueryResult, SqlDialect, WarehouseAdapter, WarehouseClient } from './types';
 
-// Saved SQL on a connection of another engine than Snowflake (DAT-1668): the
+// Saved SQL on a connection of another engine than Snowflake: the
 // artifact re-run, CSV downloads, workflow app queries, scheduled queries,
 // dashboard refresh and widget validation run it as run_sql does (W.9). The
 // connection's adapter connects under the org's host policy, and its runQuery
 // applies the dialect's read-only guard, the row cap and the deadline
 // (deadlines.ts); withQueryLog adds the org's limits and query history.
 // Snowflake connections keep their pooled logins (snowflake/resolve.ts) and run
-// on SnowflakeClient.runQuery (workflow app queries DAT-1641, dashboard widget
-// refresh and validation DAT-1640, CSV downloads and scheduled queries
-// DAT-1642): connectWarehouse's `chosen.type` tells a caller which client a
+// on SnowflakeClient.runQuery (workflow app queries, dashboard widget
+// refresh and validation, CSV downloads and scheduled queries):
+// connectWarehouse's `chosen.type` tells a caller which client a
 // connection takes.
 
 /**
  * The most rows a saved query that has no cap of its own (a widget refresh or
  * validation, a scheduled query) reads on another engine, and on Snowflake too:
- * a widget refresh or validation (DAT-1640; before, uncapped there, every row
+ * a widget refresh or validation (before, uncapped there, every row
  * was stored in the widget's config and sent to each viewer) and a scheduled
- * query (DAT-1642). runQuery needs one. More is refused (SavedSqlRowLimitError)
+ * query. runQuery needs one. More is refused (SavedSqlRowLimitError)
  * rather than cut, so a chart or an alert never reads part of a result as all of it;
  * a scheduled query whose threshold doesn't read every row keeps the first rows and
  * says so (scheduler/truncated-run.ts).
@@ -85,7 +86,7 @@ export async function savedSqlDialect(orgId: string, id: string | null | undefin
     const { listRunConnections } = await import('./run-connections');
     const list = await listRunConnections(orgId);
     const connection = id ? list.find((c) => c.id === id) : list.find((c) => c.default);
-    // Until the pin has run, SQL with no connection is Snowflake SQL (DAT-1739); read only when that changes the answer.
+    // Until the pin has run, SQL with no connection is Snowflake SQL; read only when that changes the answer.
     // savedSqlDialectIn's rule, copied (route tests mock run-connections wholesale): keep the two in sync.
     if (!id && connection && connection.dialect !== 'snowflake') {
       const { unsetSavedSqlFollowsDefault } = await import('./pin-off-snowflake-defaults');
@@ -122,6 +123,8 @@ export async function savedSqlDialects(orgId: string, list?: readonly RunConnect
 
 export interface RunSavedSqlOptions {
   maxRows: number;
+  /** As RunQueryOptions.maxBytes: the adapter's default without one. */
+  maxBytes?: number;
   /** Binds in the dialect's style (parameterizeQuery with the connection's dialect). */
   params?: QueryParams;
   log: QueryLogContext | undefined;
@@ -133,11 +136,18 @@ export interface RunSavedSqlOptions {
  * runQuery under the org's query log and limits, cancelled at the deadline or
  * when its signal aborts.
  */
-export function runOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, { maxRows, params, log, deadline }: RunSavedSqlOptions): Promise<QueryResult> {
+export function runOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, { maxRows, maxBytes, params, log, deadline }: RunSavedSqlOptions): Promise<QueryResult> {
   return withQueryLog(
     log,
     sql,
-    () => target.client.runQuery(sql, { maxRows, timeoutMs: deadline.timeoutMs, ...(params !== undefined && { params }), ...(deadline.signal && { signal: deadline.signal }) }),
+    () =>
+      target.client.runQuery(sql, {
+        maxRows,
+        ...(maxBytes !== undefined && { maxBytes }),
+        timeoutMs: deadline.timeoutMs,
+        ...(params !== undefined && { params }),
+        ...(deadline.signal && { signal: deadline.signal }),
+      }),
     // As run_sql's history counts them: one past the cap when truncated.
     (r) => r.rows.length + (r.truncated ? 1 : 0),
     (error) => target.client.errorCode(error),
@@ -145,9 +155,12 @@ export function runOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql:
   );
 }
 
-/** runOnOtherEngine capped at SAVED_SQL_MAX_ROWS, refusing a larger result (SavedSqlRowLimitError). */
-export async function runWholeOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, options: Omit<RunSavedSqlOptions, 'maxRows'>): Promise<QueryResult> {
-  const result = await runOnOtherEngine(target, sql, { ...options, maxRows: SAVED_SQL_MAX_ROWS });
+/**
+ * runOnOtherEngine capped at SAVED_SQL_MAX_ROWS, refusing a larger result (SavedSqlRowLimitError), and at
+ * LARGE_RESULT_MAX_BYTES (ResultTooLargeError).
+ */
+export async function runWholeOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, options: Omit<RunSavedSqlOptions, 'maxRows' | 'maxBytes'>): Promise<QueryResult> {
+  const result = await runOnOtherEngine(target, sql, { ...options, maxRows: SAVED_SQL_MAX_ROWS, maxBytes: LARGE_RESULT_MAX_BYTES });
   if (result.truncated) throw new SavedSqlRowLimitError();
   return result;
 }

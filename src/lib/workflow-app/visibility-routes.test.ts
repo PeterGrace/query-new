@@ -209,7 +209,7 @@ describe('GET /api/workflows (Explore)', () => {
   });
 });
 
-describe('bookmarks (DAT-1669)', () => {
+describe('bookmarks', () => {
   it.each(['link', 'org'])('%s: a viewer bookmarks an app they can open', async (visibility) => {
     currentUser = OTHER;
     selectResults.push(roleRow(visibility));
@@ -337,6 +337,24 @@ describe('PATCH /api/workflows/[id] visibility', () => {
     expect(writes).toEqual([]);
   });
 
+  // Opening the app while acting as someone would outlive the impersonation.
+  it.each(['link', 'org'])('refuses the owner %s while acting as another user, writing nothing', async (visibility) => {
+    const actingOwner = { ...OWNER, isImpersonating: true };
+    currentUser = actingOwner;
+    selectResults.push([{ id: 'w1' }], roleRow('private', 'owner'));
+    const res = await workflowRoute.PATCH(req('/api/workflows/w1', 'PATCH', { visibility }), params);
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Apps cannot be shared while acting as another user' }]);
+    expect(writes).toEqual([]);
+  });
+
+  it('still lets an acting-as owner make it private', async () => {
+    const actingOwner = { ...OWNER, isImpersonating: true };
+    currentUser = actingOwner;
+    selectResults.push([{ id: 'w1' }], roleRow('org', 'owner'));
+    expect((await workflowRoute.PATCH(req('/api/workflows/w1', 'PATCH', { visibility: 'private' }), params)).status).toBe(200);
+    expect(update().visibility).toBe('private');
+  });
+
   it('no longer takes is_public', async () => {
     selectResults.push([{ id: 'w1' }], roleRow('link', 'editor'));
     await workflowRoute.PATCH(req('/api/workflows/w1', 'PATCH', { is_public: true }), params);
@@ -345,7 +363,7 @@ describe('PATCH /api/workflows/[id] visibility', () => {
   });
 });
 
-// DAT-1932: the same rule as PATCH (getWorkflowRole), not membership alone; owner-only stays owner-only.
+// The same rule as PATCH (getWorkflowRole), not membership alone; owner-only stays owner-only.
 describe('DELETE and the member routes refuse exactly what PATCH refuses', () => {
   const OUTSIDER = { id: 'x', email: 'x@elsewhere.com' };
   const ownerOnly = [
@@ -432,7 +450,7 @@ describe('workflow-builder agent tools', () => {
     expect(writes.some((w) => w.table === auditEvents)).toBe(false);
   });
 
-  // DAT-1971: as recordUserAuditEvent records an impersonating admin's web request.
+  // As recordUserAuditEvent records an impersonating admin's web request.
   it('create_workflow in a run an admin started while impersonating names the admin, acting as the owner', async () => {
     getOrgSection.mockResolvedValue(undefined);
     selectResults.push([{ id: 'owner', email: 'owner@example.com' }, { id: 'admin', email: 'admin@example.com' }]);
@@ -447,7 +465,7 @@ describe('workflow-builder agent tools', () => {
     ]);
   });
 
-  // DAT-1928: the same rule as PATCH /api/workflows/[id] (getWorkflowRole), not membership alone.
+  // The same rule as PATCH /api/workflows/[id] (getWorkflowRole), not membership alone.
   describe('update_workflow refuses exactly what PATCH refuses', () => {
     const OUTSIDER = { id: 'x', email: 'x@elsewhere.com' };
 

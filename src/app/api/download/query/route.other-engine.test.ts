@@ -1,13 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * POST /api/download/query on a connection of another engine than Snowflake
- * (DAT-1668): the CSV comes from that connection's adapter (runQuery, capped at
+ * POST /api/download/query on a connection of another engine than Snowflake:
+ * the CSV comes from that connection's adapter (runQuery, capped at
  * DOWNLOAD_ROW_LIMIT, under the download's deadline and the org's host policy),
  * the query goes to the org's history on that connection, the adapter says
  * which failures are the SQL's, and the client is closed. Session access, the
@@ -73,7 +74,10 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('POST /api/download/query on another engine (DAT-1668)', () => {
+// A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+afterEach(() => vi.restoreAllMocks());
+
+describe('POST /api/download/query on another engine', () => {
   it("downloads the CSV from the connection's adapter, capped and under the download's deadline", async () => {
     const res = await download();
 
@@ -81,7 +85,7 @@ describe('POST /api/download/query on another engine (DAT-1668)', () => {
     expect(await res.text()).toBe('id,plan\r\n1,pro\r\n2,free');
     expect(res.headers.get('X-Row-Count')).toBe('2');
     expect(res.headers.get('X-Truncated')).toBeNull();
-    expect(runQuery).toHaveBeenCalledWith(SQL, { maxRows: DOWNLOAD_ROW_LIMIT, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
+    expect(runQuery).toHaveBeenCalledWith(SQL, { maxRows: DOWNLOAD_ROW_LIMIT, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
     expect(connect.mock.calls[0][2]).toEqual({ hostPolicy: { allowPrivate: expect.any(Boolean) } });
     expect(close).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(logged).toEqual([expect.objectContaining({ purpose: 'download', connectionId: 'app_db', rowCount: 2, errorCode: null })]));
@@ -94,7 +98,7 @@ describe('POST /api/download/query on another engine (DAT-1668)', () => {
     expect(res.headers.get('X-Row-Count')).toBe('1');
   });
 
-  // DAT-1718: queryFailure with the adapter's rule; any other driver text stays out of the response.
+  // queryFailure with the adapter's rule; any other driver text stays out of the response.
   it("is a 400 with the engine's message when the adapter says the SQL failed, a generic 502 otherwise", async () => {
     // As the Postgres adapter reads it: the driver's SQLSTATE, on the wrapped error's cause.
     isInputError.mockImplementation((error) => (error as { cause?: { code?: string } }).cause?.code === '42703');
@@ -132,7 +136,7 @@ describe('POST /api/download/query on another engine (DAT-1668)', () => {
   });
 
   // A chat answer from before #657 records no connection. Its SQL is Snowflake's, so the download
-  // runs where the one-time pin (DAT-1739) sends saved SQL with no connection, never on the new engine.
+  // runs where the one-time pin sends saved SQL with no connection, never on the new engine.
   describe('an answer that records no connection, on a Postgres default', () => {
     const SNOWFLAKE = (id: string, isDefault: boolean) =>
       `  ${id}:\n    type: snowflake\n    label: ${id}\n    description: Marts.\n    default: ${isDefault}\n    account: acme-xy12345\n    username: SVC\n    warehouse: WH\n    database: D\n    schema: S\n    auth: { mode: pat, secretRef: secret:SF_TOKEN }\n`;

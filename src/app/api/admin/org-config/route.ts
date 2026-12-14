@@ -67,7 +67,7 @@ export async function GET() {
   }
   return NextResponse.json({
     version: row.version,
-    // A version saved before DAT-1638 may hold credentials in a URL; PUT back, it saves without them.
+    // A version saved before URL credentials were refused may still hold some; PUT back, it saves without them.
     orgYaml: redactUrlCredentials(row.orgYaml),
     semanticYaml: row.semanticYaml,
     knowledgeMd: row.knowledgeMd,
@@ -111,8 +111,8 @@ export async function PUT(request: Request) {
     });
     if (refusal) {
       // The import's caller reads the request fields to send from the message.
-      const { confirm: _confirm, ...shown } = refusal;
-      return NextResponse.json(shown, { status: 400 });
+      const { confirm: _confirm, status = 400, ...shown } = refusal;
+      return NextResponse.json(shown, { status });
     }
     // Only over the version the checks above read: the consumer-domain and
     // off-host-key exemptions trust it, so a save that landed meanwhile is a conflict.
