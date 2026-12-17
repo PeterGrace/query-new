@@ -1,0 +1,31 @@
+Query {{ .Values.image.tag | default .Chart.AppVersion }} is deployed as {{ include "query-new.fullname" . }}.
+
+URL: {{ .Values.appUrl }}
+{{- if .Values.ingress.enabled }}
+The ingress serves {{ default (urlParse .Values.appUrl).hostname .Values.ingress.host }}.
+{{- else }}
+No ingress is enabled. To try it without one:
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "query-new.fullname" . }} 3000:{{ .Values.service.port }}
+Sign-in redirects follow appUrl, so a port-forward only works end to end when
+appUrl is http://localhost:3000.
+{{- end }}
+
+First sign-in: the first start prints a one-time setup link in the app's log.
+Open it to become the install's owner:
+
+  kubectl --namespace {{ .Release.Namespace }} logs deploy/{{ include "query-new.fullname" . }} -c app | grep setup
+
+Check the release: helm test {{ .Release.Name }} --namespace {{ .Release.Namespace }}
+{{- if and .Values.trustClientIpHeaders (not .Values.networkPolicy.enabled) }}
+
+WARNING: trustClientIpHeaders is on but networkPolicy is not enabled. Other pods
+can reach the app directly and forge X-Real-IP, which defeats the per-IP sign-in
+limits. Enable networkPolicy, and make sure the ingress overwrites X-Real-IP and
+X-Forwarded-For on every request.
+{{- end }}
+{{- if .Values.postgresql.enabled }}
+
+WARNING: the bundled PostgreSQL is a single replica without backups or
+replication. It is for evaluation. For anything that matters, use a managed
+database and set `database` instead.
+{{- end }}

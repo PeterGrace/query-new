@@ -1,0 +1,15 @@
+# The bundled evaluation PostgreSQL. Throwaway values for CI only.
+appUrl: https://query.example.com
+secrets:
+  authSecret: ci-only-auth-secret-0000000000000000000000000000000000
+  encryptionSecret: ci-only-encryption-secret-00000000000000000000000000
+postgresql:
+  enabled: true
+  auth:
+    password: ci-only-postgres-password
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx

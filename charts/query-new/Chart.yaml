@@ -1,0 +1,18 @@
+apiVersion: v2
+name: query-new
+description: Query, a self-hosted analytics workbench, with an optional bundled PostgreSQL for evaluation.
+type: application
+# The chart's own semver. It is versioned and released independently of the app
+# (charts change without an app release): bump it in every PR that changes the
+# chart, and chart-release.yml publishes each new value.
+version: 0.1.0
+# The app release image.tag defaults to (the package.json version the chart was
+# last checked against). Bump it by hand when the chart should move to a newer app.
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/stackblitz/query-new
+sources:
+  - https://github.com/stackblitz/query-new
+keywords:
+  - analytics
+  - query

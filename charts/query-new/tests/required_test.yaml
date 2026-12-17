@@ -1,0 +1,105 @@
+suite: required values
+templates:
+  - deployment.yaml
+values:
+  - ../ci/external-db-values.yaml
+tests:
+  - it: renders with the external database values
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: fails without appUrl
+    set:
+      appUrl: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: appUrl is required
+
+  - it: rejects an appUrl with a trailing slash (schema)
+    set:
+      appUrl: https://query.example.com/
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects an appUrl without a scheme (schema)
+    set:
+      appUrl: query.example.com
+    asserts:
+      - failedTemplate: {}
+
+  - it: fails without AUTH_SECRET
+    set:
+      secrets.authSecret: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AUTH_SECRET is required
+
+  - it: fails without ENCRYPTION_SECRET
+    set:
+      secrets.encryptionSecret: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: ENCRYPTION_SECRET is required
+
+  - it: needs no inline secrets with an existingSecret
+    set:
+      secrets.authSecret: ""
+      secrets.encryptionSecret: ""
+      secrets.existingSecret: my-secrets
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: fails without a database
+    set:
+      database.host: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: No database configured
+
+  - it: fails without a database password
+    set:
+      database.password: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: database password is required
+
+  - it: needs no password with a database URL secret
+    set:
+      database.host: ""
+      database.password: ""
+      database.urlSecret.name: db-url
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: fails with the bundled database enabled and no password
+    set:
+      database.host: ""
+      database.password: ""
+      postgresql.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: postgresql.auth.password or postgresql.auth.existingSecret is required
+
+  - it: fails with both the bundled and an external database
+    set:
+      postgresql.enabled: true
+      postgresql.auth.password: x
+    asserts:
+      - failedTemplate:
+          errorPattern: not both
+
+  - it: fails with networkPolicy enabled and no peers
+    set:
+      networkPolicy.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.ingressFrom is required
+
+  - it: rejects unknown top-level values (schema)
+    set:
+      surprise: true
+    asserts:
+      - failedTemplate: {}

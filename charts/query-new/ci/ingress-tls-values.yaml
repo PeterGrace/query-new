@@ -1,0 +1,40 @@
+# Ingress with TLS, secrets and the database URL from Secrets the operator manages.
+appUrl: https://query.example.com
+trustClientIpHeaders: true
+bootstrapAdminEmail: owner@example.com
+secrets:
+  existingSecret: query-new-secrets
+database:
+  urlSecret:
+    name: query-new-database
+    key: DATABASE_URL
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  tls:
+    - secretName: query-new-tls
+      hosts:
+        - query.example.com
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+env:
+  MCP_ANALYSIS_TIMEOUT_MS: "120000"
+envFrom:
+  - secretRef:
+      name: query-new-integrations
+extraEnv:
+  - name: EXAMPLE_FROM_FIELD
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.name
+dbPool:
+  max: 20
+  lockMax: 30

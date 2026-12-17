@@ -1,0 +1,75 @@
+# Checks the Helm chart in charts/query-new on pull requests that touch it:
+# chart-testing lint (helm lint on each ci/*-values.yaml, and the version bump
+# every chart change needs), the rendered manifests against the Kubernetes
+# schemas (kubeconform, strict), and the helm-unittest suites in
+# charts/query-new/tests. Pull requests only, and not a required check, so it
+# may be path-filtered (merge-queue.test.ts).
+name: chart
+
+on:
+  pull_request:
+    paths:
+      - 'charts/**'
+      - '.github/ct.yaml'
+      - '.github/workflows/chart.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HELM_VERSION: v4.3.3
+  # Bump the checksum with the version (the release's CHECKSUMS file).
+  KUBECONFORM_VERSION: v0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  HELM_UNITTEST_VERSION: v1.3.0
+  # The Kubernetes version the manifests are validated against.
+  KUBERNETES_VERSION: 1.30.0
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: ct compares Chart.yaml with the base branch's.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
+        with:
+          version: 3.15.0
+
+      - name: Install kubeconform
+        run: |
+          curl -fsSL -o /tmp/kubeconform.tar.gz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  /tmp/kubeconform.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf /tmp/kubeconform.tar.gz -C "$RUNNER_TEMP/bin" kubeconform
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install helm-unittest
+        run: helm plugin install https://github.com/helm-unittest/helm-unittest --version "$HELM_UNITTEST_VERSION" --verify=false
+
+      - name: Lint (helm lint on each ci values file, and the version bump)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: ct lint --config .github/ct.yaml --target-branch "$BASE_REF"
+
+      - name: Render each ci values file and validate it against the Kubernetes schemas
+        run: |
+          for values in charts/query-new/ci/*-values.yaml; do
+            echo "== $values"
+            helm template ci charts/query-new --namespace default --values "$values" \
+              | kubeconform -strict -summary -kubernetes-version "$KUBERNETES_VERSION"
+          done
+
+      - name: Unit tests
+        run: helm unittest charts/query-new

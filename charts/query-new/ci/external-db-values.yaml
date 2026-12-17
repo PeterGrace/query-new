@@ -1,0 +1,9 @@
+# An external database, inline secrets. Throwaway values for CI only.
+appUrl: https://query.example.com
+secrets:
+  authSecret: ci-only-auth-secret-0000000000000000000000000000000000
+  encryptionSecret: ci-only-encryption-secret-00000000000000000000000000
+database:
+  host: db.example.internal
+  password: ci-only-database-password
+  sslCa: /app/certs/rds-global-bundle.pem

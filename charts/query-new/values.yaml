@@ -1,0 +1,218 @@
+# Default values for the query-new chart. Required values are empty here and
+# fail the render with an instruction when unset (appUrl, the secrets, a database).
+# docs/SELF_HOST.md in the repository describes every environment variable.
+
+# The public URL users reach Query at, without a trailing slash, for example
+# https://query.example.com. Sets APP_URL and AUTH_URL (sign-in callbacks and
+# redirects follow it, not a client-sent Host). Serve it over HTTPS: the
+# workbench needs a secure, cross-origin-isolated page.
+appUrl: ""
+
+image:
+  # The image release.yml publishes for the repository; set your own to use a fork.
+  repository: ghcr.io/stackblitz/query-new
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Several replicas are safe: migrations take an advisory lock and scheduled jobs
+# do too.
+replicaCount: 1
+
+# Secrets. The chart never generates them: a generated value would change on
+# every `helm template` or GitOps render, and a changed ENCRYPTION_SECRET makes
+# the stored org secrets undecryptable. Generate each with `openssl rand -hex 32`.
+secrets:
+  # Inline values are rendered into a Secret the chart owns. Prefer
+  # existingSecret for anything beyond an evaluation.
+  authSecret: ""
+  encryptionSecret: ""
+  # Only while rotating ENCRYPTION_SECRET: the old value, accepted for
+  # decrypting only (see SECURITY.md in the repository).
+  encryptionSecretSecondary: ""
+  # Name of a Secret you manage instead. It holds the keys below (the
+  # secondary key is only needed while rotating; the database password key
+  # only when the database password is not set another way, see database).
+  existingSecret: ""
+  keys:
+    authSecret: AUTH_SECRET
+    encryptionSecret: ENCRYPTION_SECRET
+    encryptionSecretSecondary: ENCRYPTION_SECRET_SECONDARY
+    databasePassword: DATABASE_PASSWORD
+
+# Set trustClientIpHeaders to true only behind an ingress that overwrites
+# X-Real-IP and X-Forwarded-For on every request, ideally with networkPolicy
+# enabled: inside a cluster other pods can reach the Service directly and forge
+# the headers, and the per-IP sign-in limits and the MCP audit log believe them.
+trustClientIpHeaders: false
+
+# Email that becomes the first owner (BOOTSTRAP_ADMIN_EMAIL). Unset, the one-time
+# setup link in the app's first-start log asks for it.
+bootstrapAdminEmail: ""
+# Seed the org config from a pack (ORG_CONFIG_PACK): a name under the packs
+# directory, or a path such as one mounted with extraVolumes.
+orgConfigPack: ""
+# The packs directory (QN_PACKS_DIR); the image's default is /app/packs.
+packsDir: ""
+# "on" encrypts each org's secrets under a data key of its own (ORG_DATA_KEYS);
+# read SECURITY.md in the repository before turning it on.
+orgDataKeys: ""
+# Postgres connections the app opens at most (DB_POOL_MAX, DB_LOCK_POOL_MAX).
+dbPool:
+  max: null
+  lockMax: null
+
+# The database. Either an external one, set here, or the bundled PostgreSQL
+# (postgresql.enabled).
+database:
+  host: ""
+  port: 5432
+  user: querynew
+  name: querynew
+  # Where DATABASE_PASSWORD comes from; the first that is set wins, and the
+  # first two together fail the render:
+  #  1. existingSecret: a Secret you manage (a CloudNativePG <cluster>-app
+  #     Secret and most operators use the key "password").
+  #  2. password: inline, kept in a Secret the chart owns (alongside the app
+  #     secrets, or alone when secrets.existingSecret holds those).
+  #  3. neither: the key secrets.keys.databasePassword of secrets.existingSecret.
+  existingSecret: ""
+  existingSecretPasswordKey: password
+  password: ""
+  # TLS to the database (DATABASE_SSL). The server certificate is verified;
+  # sslCa names a PEM bundle to trust (the image ships /app/certs/rds-global-bundle.pem).
+  ssl: true
+  sslCa: ""
+  # false skips verification (DATABASE_SSL_REJECT_UNAUTHORIZED=false). Prefer sslCa.
+  sslRejectUnauthorized: true
+  # A Secret key holding a full connection URL (DATABASE_URL). It overrides the
+  # discrete fields above, password included.
+  urlSecret:
+    name: ""
+    key: DATABASE_URL
+
+# A single-replica PostgreSQL for evaluation, not production: no replication,
+# backups or upgrades. For anything that matters use a managed database or an
+# operator and set `database` instead.
+postgresql:
+  enabled: false
+  image:
+    repository: postgres
+    tag: "16"
+    pullPolicy: IfNotPresent
+    # Pinned by digest, the same one selfhost/docker-compose.yml uses.
+    digest: sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+  auth:
+    username: querynew
+    database: querynew
+    password: ""
+    # A Secret you manage; it holds the password under existingSecretKey
+    # (default "password").
+    existingSecret: ""
+    existingSecretKey: ""
+  persistence:
+    size: 8Gi
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Plain environment variables, name: value. For anything else in
+# docs/SELF_HOST.md (AUTH_* providers, TRUSTED_HEADER, MCP_ANALYSIS_TIMEOUT_MS ...).
+env: {}
+# Entries with valueFrom, in the Kubernetes EnvVar shape.
+extraEnv: []
+# For example a Secret holding ANTHROPIC_API_KEY and integration credentials.
+envFrom: []
+#  - secretRef:
+#      name: query-new-integrations
+
+# For example a pack mounted from a ConfigMap, with orgConfigPack set to its path.
+extraVolumes: []
+extraVolumeMounts: []
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  # The host comes from appUrl unless set here.
+  host: ""
+  path: /
+  pathType: Prefix
+  # The app streams results over SSE: with ingress-nginx, turn buffering off and
+  # lengthen the timeouts.
+  annotations: {}
+  #  nginx.ingress.kubernetes.io/proxy-buffering: "off"
+  #  nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+  #  nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  tls: []
+  #  - secretName: query-new-tls
+  #    hosts:
+  #      - query.example.com
+
+# Restricts who can reach the app (ingress) and, when bundled, PostgreSQL (only
+# the app). Needs a CNI that enforces NetworkPolicy. When enabled, ingressFrom
+# must list the peers allowed to reach the app, in the NetworkPolicyPeer shape.
+networkPolicy:
+  enabled: false
+  ingressFrom: []
+  #  - namespaceSelector:
+  #      matchLabels:
+  #        kubernetes.io/metadata.name: ingress-nginx
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  automountServiceAccountToken: false
+
+podAnnotations: {}
+podLabels: {}
+
+# The image runs as uid/gid 1001 (nextjs). The root filesystem is read-only; the
+# paths the app writes to are emptyDir volumes (see templates/deployment.yaml).
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Liveness never touches a dependency (a database outage must not restart the
+# pod); readiness needs the database. The startup probe covers migrations
+# finishing and the first start: up to failureThreshold x periodSeconds.
+probes:
+  startup:
+    periodSeconds: 5
+    failureThreshold: 60
+  liveness:
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
