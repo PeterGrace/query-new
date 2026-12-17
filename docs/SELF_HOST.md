@@ -11,9 +11,17 @@ optionally Caddy for HTTPS. The app image is the `runner` target of the root
 | `selfhost/Caddyfile` | HTTPS for `APP_URL`, proxying to the app |
 | `scripts/selfhost-entrypoint.sh` | Container start: `node scripts/migrate.mjs`, then `node server.js` |
 
-A Kubernetes deployment can skip the entrypoint: migrate in an init container
-(`node scripts/migrate.mjs`, same image and env) and start the image's default
-`node server.js`.
+## Kubernetes (Helm)
+
+A Kubernetes deployment skips the entrypoint: it migrates in an init container
+(`node scripts/migrate.mjs`, same image and env) and starts the image's default
+`node server.js`. The Helm chart in [`charts/query-new`](../charts/query-new)
+does this, with an external PostgreSQL or an optional bundled one for
+evaluation, required secrets, an optional ingress and network policy, and a
+read-only root filesystem. It is versioned and published separately from the
+app (`oci://ghcr.io/<owner>/charts/query-new`). Its
+[README](../charts/query-new/README.md) has the install steps, values and the
+reverse-proxy rules below as they apply to a cluster.
 
 ## Install
 
