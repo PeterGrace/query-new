@@ -1,0 +1,8 @@
+# chart-testing config for .github/workflows/chart.yml.
+chart-dirs:
+  - charts
+target-branch: main
+# Every PR that changes chart files bumps Chart.yaml's version.
+check-version-increment: true
+# Chart.yaml lists no maintainers (it is for the upstream project).
+validate-maintainers: false

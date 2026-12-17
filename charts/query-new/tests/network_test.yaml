@@ -1,0 +1,122 @@
+suite: service, service account, ingress and network policy
+values:
+  - ../ci/external-db-values.yaml
+tests:
+  - it: exposes a ClusterIP service on port 80 to the container port
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 80
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http
+
+  - it: creates a service account that does not mount a token
+    template: serviceaccount.yaml
+    asserts:
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+
+  - it: skips the service account when disabled
+    template: serviceaccount.yaml
+    set:
+      serviceAccount.create: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: does not render an ingress by default
+    template: ingress.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: takes the ingress host from appUrl, without the scheme or port
+    template: ingress.yaml
+    set:
+      ingress.enabled: true
+      ingress.className: nginx
+      appUrl: https://query.example.com:8443
+    asserts:
+      - equal:
+          path: spec.rules[0].host
+          value: query.example.com
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port.name
+          value: http
+
+  - it: lets ingress.host override the host, and passes tls and annotations through
+    template: ingress.yaml
+    set:
+      ingress.enabled: true
+      ingress.host: other.example.com
+      ingress.annotations:
+        nginx.ingress.kubernetes.io/proxy-buffering: "off"
+      ingress.tls:
+        - secretName: tls
+          hosts: [other.example.com]
+    asserts:
+      - equal:
+          path: spec.rules[0].host
+          value: other.example.com
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/proxy-buffering"]
+          value: "off"
+      - equal:
+          path: spec.tls[0].secretName
+          value: tls
+
+  - it: does not render a network policy by default
+    template: networkpolicy.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: limits app ingress to the listed peers and the helm test pod
+    template: networkpolicy.yaml
+    documentIndex: 0
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.ingressFrom:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.ingress[0].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: ingress-nginx
+      - equal:
+          path: spec.ingress[0].from[1].podSelector.matchLabels["app.kubernetes.io/component"]
+          value: test
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 3000
+
+  - it: limits the bundled PostgreSQL to the app
+    template: networkpolicy.yaml
+    documentIndex: 1
+    values:
+      - ../ci/bundled-db-values.yaml
+    set:
+      database.host: ""
+      database.password: ""
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: postgresql
+      - equal:
+          path: spec.ingress[0].from[0].podSelector.matchLabels["app.kubernetes.io/component"]
+          value: app
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 5432

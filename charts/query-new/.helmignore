@@ -10,5 +10,5 @@
 .idea/
 .vscode/
 # helm-unittest suites and CI values stay in the repository.
-tests/
-ci/
+/tests/
+/ci/

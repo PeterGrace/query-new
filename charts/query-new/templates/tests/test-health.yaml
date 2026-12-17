@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "query-new.fullname" . }}-test-health
+  labels:
+    helm.sh/chart: {{ include "query-new.chart" . }}
+    app.kubernetes.io/name: {{ include "query-new.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: test
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  securityContext:
+    {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: health
+      image: {{ include "query-new.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      # Readiness needs the database, so this also proves the app reaches it.
+      command:
+        - node
+        - -e
+        - |
+          fetch(process.argv[1]).then(async (r) => {
+            console.log(r.status, await r.text());
+            process.exit(r.ok ? 0 : 1);
+          }, (e) => { console.error(String(e)); process.exit(1); });
+        - http://{{ include "query-new.fullname" . }}:{{ .Values.service.port }}/api/health?probe=ready
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+  volumes:
+    - name: tmp
+      emptyDir: {}

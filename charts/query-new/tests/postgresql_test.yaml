@@ -1,0 +1,123 @@
+suite: bundled postgresql
+values:
+  - ../ci/bundled-db-values.yaml
+tests:
+  - it: renders nothing when disabled
+    values:
+      - ../ci/external-db-values.yaml
+    set:
+      postgresql.enabled: false
+    templates:
+      - postgresql/statefulset.yaml
+      - postgresql/service.yaml
+      - postgresql/secret.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: runs one pinned postgres:16 replica with a PVC
+    template: postgresql/statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.resources.requests.storage
+          value: 8Gi
+      - isNull:
+          path: spec.volumeClaimTemplates[0].spec.storageClassName
+      - equal:
+          path: spec.serviceName
+          value: RELEASE-NAME-query-new-postgresql-headless
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: POSTGRES_PASSWORD
+            valueFrom: {secretKeyRef: {name: RELEASE-NAME-query-new-postgresql, key: password}}
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+
+  - it: honours the storage size and class
+    template: postgresql/statefulset.yaml
+    set:
+      postgresql.persistence.size: 20Gi
+      postgresql.persistence.storageClass: fast
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.resources.requests.storage
+          value: 20Gi
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.storageClassName
+          value: fast
+
+  - it: probes with pg_isready
+    template: postgresql/statefulset.yaml
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
+          pattern: pg_isready
+
+  - it: renders a ClusterIP and a headless service
+    template: postgresql/service.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-query-new-postgresql
+        documentIndex: 0
+      - equal:
+          path: spec.clusterIP
+          value: None
+        documentIndex: 1
+
+  - it: stores the password in its own Secret
+    template: postgresql/secret.yaml
+    asserts:
+      - equal:
+          path: stringData.password
+          value: ci-only-postgres-password
+
+  - it: skips the Secret with an existingSecret, and uses its key
+    set:
+      postgresql.auth.password: ""
+      postgresql.auth.existingSecret: pg-secret
+      postgresql.auth.existingSecretKey: pw
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: postgresql/secret.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: POSTGRES_PASSWORD
+            valueFrom: {secretKeyRef: {name: pg-secret, key: pw}}
+        template: postgresql/statefulset.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: pg-secret, key: pw}}
+        template: deployment.yaml
+
+  - it: points the app and the migrate init container at it, with TLS off
+    template: deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_HOST, value: RELEASE-NAME-query-new-postgresql}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_SSL, value: "false"}
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content: {name: DATABASE_HOST, value: RELEASE-NAME-query-new-postgresql}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: RELEASE-NAME-query-new-postgresql, key: password}}
