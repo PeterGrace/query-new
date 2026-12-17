@@ -136,9 +136,49 @@ namespace) and the `helm test` pod reach the app, and only the app reach the
 bundled PostgreSQL. It restricts ingress only; the app's egress (the database,
 the LLM provider, your warehouses) is not limited.
 
-## Org config packs and other settings
+## Your own packs
 
-Mount a pack from a ConfigMap and point `orgConfigPack` at it:
+A pack ([docs/PACKS.md](../../docs/PACKS.md)) seeds the org config: sign-in,
+connections, LLM, semantic layer and knowledge. The app reads it from disk when
+it starts, and stops reading it once an admin saves in Settings.
+
+### In your own image (recommended)
+
+Build a thin image on top of the released one, with your packs copied in, and
+point the chart at it. This works for packs of any size and with
+subdirectories. Each pack change gets its own image tag, and a new tag rolls the
+pods.
+
+```dockerfile
+FROM ghcr.io/stackblitz/query-new:0.1.0
+COPY packs/ /app/org-packs/
+```
+
+```yaml
+image:
+  repository: registry.example.com/my-org/query
+  tag: "0.1.0-packs.1"
+packsDir: /app/org-packs   # QN_PACKS_DIR
+orgConfigPack: my-org      # a directory under packsDir
+```
+
+Packs made of config files (`org.yaml`, `semantic.yaml`, `knowledge.md`,
+`evals.yaml`, `roles.yaml`) need nothing more. Every built-in SQL engine is
+configured in `org.yaml`. A pack's `evals/` TypeScript runs only under
+`npm run eval`, never in this deployment. Only a pack with TypeScript
+**connectors** (`connectors/`, for data sources that aren't SQL) needs more:
+those are compiled in, so build the image from source with
+`--build-arg CONNECTOR_PACK=<pack name>` (and `PACKS_DIR` if your packs live
+outside `packs/`; see the root `Dockerfile`).
+
+### From a ConfigMap (no image build)
+
+For a small pack of config files, mount a ConfigMap and point `orgConfigPack`
+at the mount path:
+
+```sh
+kubectl --namespace query create configmap my-org-pack --from-file=packs/my-org/
+```
 
 ```yaml
 orgConfigPack: /packs/my-org
@@ -151,6 +191,36 @@ extraVolumeMounts:
     mountPath: /packs/my-org
     readOnly: true
 ```
+
+Limits of this route:
+
+- **Subdirectories.** A ConfigMap mounts flat, and `--from-file` on a directory
+  skips its subdirectories. For a pack with, say, `demo/`, add those files to
+  the ConfigMap under flat keys and map them back with `items`:
+
+  ```yaml
+  extraVolumes:
+    - name: pack
+      configMap:
+        name: my-org-pack
+        items:
+          - { key: org.yaml, path: org.yaml }
+          - { key: knowledge.md, path: knowledge.md }
+          - { key: demo-org.yaml, path: demo/org.yaml }
+          - { key: demo-roles.yaml, path: demo/roles.yaml }
+  ```
+
+  With `items`, only the listed keys are mounted.
+- **Size.** A ConfigMap holds at most 1 MiB. Use the image route for a large
+  semantic layer or knowledge file.
+- **Changes don't restart the app.** The pack is read at start, and editing the
+  ConfigMap doesn't roll the pods: run
+  `kubectl --namespace query rollout restart deploy/query-query-new` (the name
+  `helm install` printed in its notes)
+  (or add a checksum of your ConfigMap to `podAnnotations`).
+- **No connectors.** A pack with TypeScript connectors needs the image route.
+
+## Other settings
 
 `ANTHROPIC_API_KEY`, integration credentials and any other variable go in `env`
 (plain values), `extraEnv` (`valueFrom`) or `envFrom` (a whole Secret). The init
