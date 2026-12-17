@@ -284,3 +284,67 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].ports[0].containerPort
           value: 3000
+
+  - it: reads an inline database.password from a chart-owned Secret even with secrets.existingSecret
+    set:
+      secrets.authSecret: ""
+      secrets.encryptionSecret: ""
+      secrets.existingSecret: my-secrets
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: RELEASE-NAME-query-new, key: DATABASE_PASSWORD}}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: AUTH_SECRET
+            valueFrom: {secretKeyRef: {name: my-secrets, key: AUTH_SECRET}}
+      - exists:
+          path: spec.template.metadata.annotations["checksum/secret"]
+
+  - it: reads the password from database.existingSecret, key "password" by default
+    set:
+      database.password: ""
+      database.existingSecret: pg-app
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: pg-app, key: password}}
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: pg-app, key: password}}
+
+  - it: database.existingSecret honours its key and wins over secrets.existingSecret
+    set:
+      database.password: ""
+      database.existingSecret: pg-app
+      database.existingSecretPasswordKey: pw
+      secrets.authSecret: ""
+      secrets.encryptionSecret: ""
+      secrets.existingSecret: my-secrets
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: pg-app, key: pw}}
+
+  - it: fails with both database.existingSecret and database.password
+    set:
+      database.existingSecret: pg-app
+    asserts:
+      - failedTemplate:
+          errorPattern: not both
+
+  - it: fails with no password source and an existingSecret-less external database
+    set:
+      database.password: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: database password is required

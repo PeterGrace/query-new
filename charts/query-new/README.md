@@ -71,9 +71,19 @@ it sets `APP_URL` and `AUTH_URL`, and the chart sets `AUTH_TRUST_HOST=true`.
 
 ## Database
 
-**External (default).** Set `database.host`, `port`, `user`, `name`. The password
-is `database.password` (kept in the chart's Secret) or the
-`secrets.keys.databasePassword` key of `secrets.existingSecret`. TLS is on and the
+**External (default).** Set `database.host`, `port`, `user`, `name`. The
+password (`DATABASE_PASSWORD`) comes from the first of these that is set:
+
+1. `database.existingSecret`, with `database.existingSecretPasswordKey` (default
+   `password`, which fits a CloudNativePG `<cluster>-app` Secret and most
+   operators);
+2. `database.password`, kept in a Secret the chart owns, also when
+   `secrets.existingSecret` holds the app secrets (the chart Secret then holds
+   only `DATABASE_PASSWORD`);
+3. the `secrets.keys.databasePassword` key of `secrets.existingSecret`.
+
+Setting both `database.existingSecret` and `database.password` fails the render,
+as does setting none of the three. TLS is on and the
 server certificate is verified: point `database.sslCa` at a PEM bundle to trust
 (the image ships `/app/certs/rds-global-bundle.pem` for RDS), or set
 `database.ssl=false`. To give a full connection URL instead (it overrides the
@@ -162,7 +172,7 @@ Every value is commented in [values.yaml](values.yaml) and checked by
 | `trustClientIpHeaders` | `false` | See above |
 | `bootstrapAdminEmail`, `orgConfigPack`, `packsDir`, `orgDataKeys` | empty | `BOOTSTRAP_ADMIN_EMAIL`, `ORG_CONFIG_PACK`, `QN_PACKS_DIR`, `ORG_DATA_KEYS` |
 | `dbPool.max`, `dbPool.lockMax` | unset | `DB_POOL_MAX`, `DB_LOCK_POOL_MAX` |
-| `database.*` | host empty | External database; `ssl`, `sslCa`, `sslRejectUnauthorized`, `urlSecret` |
+| `database.*` | host empty | External database; `password` or `existingSecret` + `existingSecretPasswordKey`, `ssl`, `sslCa`, `sslRejectUnauthorized`, `urlSecret` |
 | `postgresql.*` | `enabled: false` | Bundled evaluation PostgreSQL |
 | `env`, `extraEnv`, `envFrom` | empty | More environment |
 | `extraVolumes`, `extraVolumeMounts` | empty | More volumes, mounted in both containers |

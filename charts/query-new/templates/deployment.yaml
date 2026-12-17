@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        {{- if not .Values.secrets.existingSecret }}
+        {{- if or (not .Values.secrets.existingSecret) .Values.database.password }}
         checksum/secret: {{ dict "secrets" .Values.secrets "password" .Values.database.password | toYaml | sha256sum }}
         {{- end }}
         {{- with .Values.podAnnotations }}

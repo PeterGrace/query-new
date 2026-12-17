@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: {{ include "query-new.fullname" . }}-test-health
+  name: {{ include "query-new.testName" . }}
   labels:
     helm.sh/chart: {{ include "query-new.chart" . }}
     app.kubernetes.io/name: {{ include "query-new.name" . }}

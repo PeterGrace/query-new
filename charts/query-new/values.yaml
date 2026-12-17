@@ -35,7 +35,8 @@ secrets:
   # decrypting only (see SECURITY.md in the repository).
   encryptionSecretSecondary: ""
   # Name of a Secret you manage instead. It holds the keys below (the
-  # secondary key and the database password key are only needed when used).
+  # secondary key is only needed while rotating; the database password key
+  # only when the database password is not set another way, see database).
   existingSecret: ""
   keys:
     authSecret: AUTH_SECRET
@@ -72,8 +73,15 @@ database:
   port: 5432
   user: querynew
   name: querynew
-  # Inline password, rendered into the chart's Secret. Or leave it empty and
-  # set secrets.existingSecret with secrets.keys.databasePassword.
+  # Where DATABASE_PASSWORD comes from; the first that is set wins, and the
+  # first two together fail the render:
+  #  1. existingSecret: a Secret you manage (a CloudNativePG <cluster>-app
+  #     Secret and most operators use the key "password").
+  #  2. password: inline, kept in a Secret the chart owns (alongside the app
+  #     secrets, or alone when secrets.existingSecret holds those).
+  #  3. neither: the key secrets.keys.databasePassword of secrets.existingSecret.
+  existingSecret: ""
+  existingSecretPasswordKey: password
   password: ""
   # TLS to the database (DATABASE_SSL). The server certificate is verified;
   # sslCa names a PEM bundle to trust (the image ships /app/certs/rds-global-bundle.pem).

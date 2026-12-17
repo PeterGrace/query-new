@@ -53,8 +53,26 @@ app.kubernetes.io/component: app
 {{- end }}
 
 {{/* Bundled PostgreSQL names. */}}
+{{/*
+A name derived from the full name plus a suffix, within the 63 characters a
+Service name allows: the base is truncated to leave room for the suffix, so a
+long fullnameOverride never erases it.
+*/}}
+{{- define "query-new.suffixedName" -}}
+{{- $base := include "query-new.fullname" .ctx }}
+{{- printf "%s%s" ($base | trunc (int (sub 63 (len .suffix))) | trimSuffix "-") .suffix }}
+{{- end }}
+
 {{- define "query-new.postgresql.fullname" -}}
-{{- printf "%s-postgresql" (include "query-new.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- include "query-new.suffixedName" (dict "ctx" . "suffix" "-postgresql") }}
+{{- end }}
+
+{{- define "query-new.postgresql.headlessName" -}}
+{{- include "query-new.suffixedName" (dict "ctx" . "suffix" "-postgresql-headless") }}
+{{- end }}
+
+{{- define "query-new.testName" -}}
+{{- include "query-new.suffixedName" (dict "ctx" . "suffix" "-test-health") }}
 {{- end }}
 
 {{- define "query-new.postgresql.selectorLabels" -}}
@@ -85,6 +103,28 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{/*
+Where the app reads DATABASE_PASSWORD from, as "name key" (used with `fromYaml`
+output by query-new.dbPasswordRef). In order: the bundled PostgreSQL's secret;
+database.existingSecret; the chart-owned Secret holding the inline
+database.password; secrets.existingSecret under secrets.keys.databasePassword.
+*/}}
+{{- define "query-new.dbPasswordRef" -}}
+{{- if .Values.postgresql.enabled }}
+name: {{ include "query-new.postgresql.secretName" . }}
+key: {{ include "query-new.postgresql.secretKey" . }}
+{{- else if .Values.database.existingSecret }}
+name: {{ .Values.database.existingSecret }}
+key: {{ .Values.database.existingSecretPasswordKey }}
+{{- else if .Values.database.password }}
+name: {{ include "query-new.fullname" . }}
+key: {{ .Values.secrets.keys.databasePassword }}
+{{- else }}
+name: {{ .Values.secrets.existingSecret }}
+key: {{ .Values.secrets.keys.databasePassword }}
+{{- end }}
+{{- end }}
+
+{{/*
 Fails the render with an instruction when a required value is missing. Included
 by the Deployment, so every install path hits it.
 */}}
@@ -108,11 +148,14 @@ by the Deployment, so every install path hits it.
 {{- fail "postgresql.auth.password or postgresql.auth.existingSecret is required with postgresql.enabled=true. The chart never generates it." }}
 {{- end }}
 {{- else if not .Values.database.urlSecret.name }}
+{{- if and .Values.database.existingSecret .Values.database.password }}
+{{- fail "Set either database.existingSecret or database.password, not both: each says where DATABASE_PASSWORD comes from." }}
+{{- end }}
 {{- if not .Values.database.host }}
 {{- fail "No database configured: set database.host (with database.user, database.name and a password), database.urlSecret, or postgresql.enabled=true for the bundled evaluation database." }}
 {{- end }}
-{{- if and (not .Values.database.password) (not .Values.secrets.existingSecret) }}
-{{- fail "The database password is required: set database.password, or secrets.existingSecret holding the key named by secrets.keys.databasePassword." }}
+{{- if and (not .Values.database.password) (not .Values.database.existingSecret) (not .Values.secrets.existingSecret) }}
+{{- fail "The database password is required: set database.password (kept in a Secret the chart owns), database.existingSecret (with database.existingSecretPasswordKey), or secrets.existingSecret holding the key named by secrets.keys.databasePassword." }}
 {{- end }}
 {{- end }}
 {{- if and .Values.networkPolicy.enabled (not .Values.networkPolicy.ingressFrom) }}

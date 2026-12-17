@@ -39,11 +39,12 @@ same env: scripts/migrate.mjs reads the database settings the app does).
   value: {{ .Values.postgresql.auth.username | quote }}
 - name: DATABASE_NAME
   value: {{ .Values.postgresql.auth.database | quote }}
+{{- $ref := include "query-new.dbPasswordRef" . | fromYaml }}
 - name: DATABASE_PASSWORD
   valueFrom:
     secretKeyRef:
-      name: {{ include "query-new.postgresql.secretName" . }}
-      key: {{ include "query-new.postgresql.secretKey" . }}
+      name: {{ $ref.name }}
+      key: {{ $ref.key }}
 - name: DATABASE_SSL
   value: "false"
 {{- else if .Values.database.urlSecret.name }}
@@ -63,11 +64,12 @@ same env: scripts/migrate.mjs reads the database settings the app does).
   value: {{ .Values.database.user | quote }}
 - name: DATABASE_NAME
   value: {{ .Values.database.name | quote }}
+{{- $ref := include "query-new.dbPasswordRef" . | fromYaml }}
 - name: DATABASE_PASSWORD
   valueFrom:
     secretKeyRef:
-      name: {{ include "query-new.secretName" . }}
-      key: {{ .Values.secrets.keys.databasePassword }}
+      name: {{ $ref.name }}
+      key: {{ $ref.key }}
 - name: DATABASE_SSL
   value: {{ .Values.database.ssl | quote }}
 {{- end }}
