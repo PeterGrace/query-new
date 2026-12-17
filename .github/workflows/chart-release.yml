@@ -1,0 +1,63 @@
+# Publishes the Helm chart: a push to main that changes charts/query-new/Chart.yaml
+# packages the chart and pushes it to oci://ghcr.io/<owner>/charts, then tags the
+# commit query-new-chart-<version>. The chart is versioned and released on its
+# own, apart from the app's v* releases (release.yml), because chart changes
+# rarely line up with an app release: so there is no GitHub release here, and
+# the app's "latest" marker is untouched. A chart version whose tag exists is
+# not published again; bump Chart.yaml's version to release a change (chart.yml
+# enforces the bump on PRs). A manual run publishes main's version if it has no
+# tag yet.
+name: chart-release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'charts/query-new/Chart.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time; a second push waits rather than racing the first.
+concurrency:
+  group: chart-release
+  cancel-in-progress: false
+
+env:
+  HELM_VERSION: v4.3.3
+
+jobs:
+  chart-release:
+    # Not on forks, like release.yml: a fork's main would otherwise publish to
+    # the fork's registry and tag there.
+    if: github.repository == 'stackblitz/query-new' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag
+      packages: write # the chart in ghcr.io
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Package and push the chart, then tag the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(helm show chart charts/query-new | sed -n 's/^version: //p')
+          tag="query-new-chart-$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag already exists; nothing to release."
+            exit 0
+          fi
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          helm package charts/query-new --destination "$RUNNER_TEMP/chart"
+          echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP/chart/query-new-$version.tgz" "oci://ghcr.io/$owner/charts"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" >/dev/null
+          echo "Released chart $version as oci://ghcr.io/$owner/charts/query-new:$version ($tag)." >> "$GITHUB_STEP_SUMMARY"

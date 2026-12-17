@@ -32,7 +32,7 @@ spec:
       containers:
         - name: postgresql
           image: {{ include "query-new.postgresql.image" . | quote }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
           ports:
             - name: postgresql
               containerPort: 5432

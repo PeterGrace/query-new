@@ -22,6 +22,9 @@ tests:
           path: spec.replicas
           value: 1
       - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: IfNotPresent
+      - equal:
           path: spec.template.spec.containers[0].image
           value: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
       - equal:
@@ -114,10 +117,20 @@ tests:
           path: spec.template.spec.containers[0].env
           content: {name: DATABASE_SSL, value: "false"}
       - contains:
-          path: spec.template.spec.initContainers[0].env
+          path: spec.template.spec.initContainers[1].env
           content: {name: DATABASE_HOST, value: RELEASE-NAME-query-new-postgresql}
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: DATABASE_PASSWORD
             valueFrom: {secretKeyRef: {name: RELEASE-NAME-query-new-postgresql, key: password}}
+
+  - it: waits for the bundled database before migrating
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-postgresql
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: migrate

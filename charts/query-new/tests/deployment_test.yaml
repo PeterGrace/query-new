@@ -32,6 +32,9 @@ tests:
       - equal:
           path: spec.template.spec.initContainers[0].command
           value: ["node", "scripts/migrate.mjs"]
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 1
       - notExists:
           path: spec.template.spec.containers[0].command
       - notExists:

@@ -36,6 +36,20 @@ spec:
       # Migrations run before every start, on every rollout. migrate.mjs takes an
       # advisory lock, so several replicas starting at once is safe.
       initContainers:
+        {{- if .Values.postgresql.enabled }}
+        # -U: the image runs as uid 1001, which has no passwd entry in the postgres image.
+        # The bundled database starts alongside the app; migrate.mjs fails fast
+        # when it cannot connect, which would only add restart backoff.
+        - name: wait-for-postgresql
+          image: {{ include "query-new.postgresql.image" . | quote }}
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - until pg_isready -h {{ include "query-new.postgresql.fullname" . }} -p 5432 -U {{ .Values.postgresql.auth.username }}; do sleep 2; done
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+        {{- end }}
         - name: migrate
           image: {{ include "query-new.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
