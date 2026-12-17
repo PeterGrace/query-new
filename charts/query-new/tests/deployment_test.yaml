@@ -1,0 +1,283 @@
+suite: deployment
+templates:
+  - deployment.yaml
+values:
+  - ../ci/external-db-values.yaml
+tests:
+  - it: defaults the image tag to the chart appVersion
+    chart:
+      appVersion: "9.9.9"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/stackblitz/query-new:9.9.9
+      - equal:
+          path: spec.template.spec.initContainers[0].image
+          value: ghcr.io/stackblitz/query-new:9.9.9
+
+  - it: honours image.repository and image.tag
+    set:
+      image.repository: registry.example.com/query-new
+      image.tag: "1.2.3"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/query-new:1.2.3
+
+  - it: runs the migrate init container with the app image, then the default server command
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: migrate
+      - equal:
+          path: spec.template.spec.initContainers[0].command
+          value: ["node", "scripts/migrate.mjs"]
+      - notExists:
+          path: spec.template.spec.containers[0].command
+      - notExists:
+          path: spec.template.spec.containers[0].args
+
+  - it: sets APP_URL and AUTH_URL from appUrl and trusts the host
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: APP_URL, value: "https://query.example.com"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: AUTH_URL, value: "https://query.example.com"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: AUTH_TRUST_HOST, value: "true"}
+
+  - it: does not trust client IP headers by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: TRUST_CLIENT_IP_HEADERS, value: "false"}
+
+  - it: can trust client IP headers
+    set:
+      trustClientIpHeaders: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: TRUST_CLIENT_IP_HEADERS, value: "true"}
+
+  - it: reads the secrets from the chart-owned Secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: AUTH_SECRET
+            valueFrom: {secretKeyRef: {name: RELEASE-NAME-query-new, key: AUTH_SECRET}}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: RELEASE-NAME-query-new, key: DATABASE_PASSWORD}}
+      - exists:
+          path: spec.template.metadata.annotations["checksum/secret"]
+
+  - it: reads the secrets from existingSecret with configurable key names
+    set:
+      secrets.authSecret: ""
+      secrets.encryptionSecret: ""
+      database.password: ""
+      secrets.existingSecret: my-secrets
+      secrets.keys.authSecret: auth
+      secrets.keys.databasePassword: dbpass
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: AUTH_SECRET
+            valueFrom: {secretKeyRef: {name: my-secrets, key: auth}}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_PASSWORD
+            valueFrom: {secretKeyRef: {name: my-secrets, key: dbpass}}
+      - notExists:
+          path: spec.template.metadata.annotations["checksum/secret"]
+
+  - it: wires the discrete database variables for an external database
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_HOST, value: db.example.internal}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_PORT, value: "5432"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_USER, value: querynew}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_NAME, value: querynew}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_SSL, value: "true"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_SSL_CA, value: /app/certs/rds-global-bundle.pem}
+
+  - it: uses DATABASE_URL from a Secret instead of the discrete variables
+    set:
+      database.host: ""
+      database.password: ""
+      database.urlSecret.name: db-url
+      database.urlSecret.key: url
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            valueFrom: {secretKeyRef: {name: db-url, key: url}}
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_HOST, value: ""}
+      - isNull:
+          path: spec.template.spec.containers[0].env[?(@.name == "DATABASE_HOST")]
+
+  - it: can skip TLS verification and TLS entirely
+    set:
+      database.sslRejectUnauthorized: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_SSL_REJECT_UNAUTHORIZED, value: "false"}
+
+  - it: passes the typed and free-form environment through, to both containers
+    set:
+      bootstrapAdminEmail: owner@example.com
+      orgConfigPack: /packs/my-org
+      packsDir: /packs
+      orgDataKeys: "on"
+      dbPool.max: 20
+      dbPool.lockMax: 30
+      env.MCP_ANALYSIS_TIMEOUT_MS: "120000"
+      extraEnv:
+        - name: FROM_FIELD
+          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+      envFrom:
+        - secretRef: {name: integrations}
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content: {name: BOOTSTRAP_ADMIN_EMAIL, value: owner@example.com}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: ORG_CONFIG_PACK, value: /packs/my-org}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: QN_PACKS_DIR, value: /packs}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: ORG_DATA_KEYS, value: "on"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DB_POOL_MAX, value: "20"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DB_LOCK_POOL_MAX, value: "30"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: MCP_ANALYSIS_TIMEOUT_MS, value: "120000"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FROM_FIELD
+            valueFrom: {fieldRef: {fieldPath: metadata.name}}
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef: {name: integrations}
+      - equal:
+          path: spec.template.spec.initContainers[0].envFrom
+          value:
+            - secretRef: {name: integrations}
+
+  - it: passes the secondary encryption secret through when set
+    set:
+      secrets.encryptionSecretSecondary: old-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ENCRYPTION_SECRET_SECONDARY
+            valueFrom: {secretKeyRef: {name: RELEASE-NAME-query-new, key: ENCRYPTION_SECRET_SECONDARY, optional: true}}
+
+  - it: omits the secondary encryption secret by default
+    asserts:
+      - isNull:
+          path: spec.template.spec.containers[0].env[?(@.name == "ENCRYPTION_SECRET_SECONDARY")]
+
+  - it: locks the pod down
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            seccompProfile: {type: RuntimeDefault}
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: gives the read-only root filesystem its writable paths
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: {name: tmp, mountPath: /tmp}
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: {name: next-cache, mountPath: /app/.next/cache}
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: tmp, emptyDir: {}}
+
+  - it: adds extra volumes and mounts
+    set:
+      extraVolumes:
+        - name: pack
+          configMap: {name: my-pack}
+      extraVolumeMounts:
+        - name: pack
+          mountPath: /packs/my-org
+          readOnly: true
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: pack, configMap: {name: my-pack}}
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: {name: pack, mountPath: /packs/my-org, readOnly: true}
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: {name: pack, mountPath: /packs/my-org, readOnly: true}
+
+  - it: probes the health endpoint, liveness without the database
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /api/health?probe=live
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /api/health?probe=live
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /api/health?probe=ready
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 3000
